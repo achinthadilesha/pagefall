@@ -4,15 +4,29 @@
 
 | Milestone | State |
 |---|---|
-| M0 Scaffold | **Done** — awaiting review |
-| M1 Popup | Next |
-| M2 Visible + region capture | — |
+| M0 Scaffold | Done |
+| M1 Popup | **Done** — awaiting review |
+| M2 Visible + region capture | Next |
 | M3 Full-page capture | — |
 | M4 Editor shell | — |
 | M5 Annotation tools + blur | — |
 | M6 Export | — |
 | M7 Options, polish, release prep | — |
 | M8 Website | — |
+
+## M1 — what's done
+
+- Popup built to Design Spec §1 at 400 × 600: header (logo, History, Settings), three mode tiles, format segmented control with "Quality 90%" for JPEG, "Open editor after capture" switch, primary CTA whose label follows the mode, Recent list ("See all", empty state), footer.
+- Mode, format and the editor toggle persist in `chrome.storage.local` and survive reopening.
+- Restricted-page detection (`src/lib/capture/restricted.ts`, unit-tested): `chrome://`, other extensions, `view-source:`, `devtools:`, `about:`, `data:`, the Chrome Web Store (both hosts), and PDFs in the built-in viewer. A restricted tab replaces the tiles with the notice card and disables the CTA. A `file://` tab shows a distinct notice unless "Allow access to file URLs" is on.
+- Shortcut chips show the real bindings from `commands.getAll()`, so rebinding is reflected; an unassigned command shows no chip.
+- Fully keyboard-operable: logical tab order, roving arrow keys in the format radios, Space on the switch, visible focus ring (e2e-tested).
+- **Capture is mocked:** the CTA sends a typed `CAPTURE_START` message and closes the popup. The service worker acknowledges it and does nothing. M2 implements it. History and "See all" open `editor.html#/history` (still the M0 placeholder). Recent is empty until M2 adds the capture store.
+- New pure logic with tests: `format.ts` (dimensions, relative time), `shortcuts.ts`, `restricted.ts`.
+
+Screenshots: `docs/screenshots/m1-popup.png`, `m1-popup-jpeg.png`, `m1-popup-restricted.png`.
+
+**How to try it:** `pnpm build`, then Load unpacked → `.output/chrome-mv3`. Open any normal website, click the toolbar icon. On `chrome://extensions` the popup shows the restricted notice. (`pnpm e2e` builds `.output/chrome-mv3-e2e`, whose popup also accepts `?tabUrl=` and `?mock=recents` for tests; the store build ignores them and `check-manifest` verifies that.)
 
 ## M0 — what's done
 
@@ -74,15 +88,17 @@ Where the written spec and the canvas disagree, the written spec wins (CLAUDE.md
 - **PDF:** "one tall page" is scaled so height ≤ 14,400 pt; A4/Letter use 24 pt margins on each side. (M6)
 - **Capture cap:** 32,000 *device* px and ~200M px area; the editor notice states both device and CSS px. (M3)
 - **Region Copy:** written from the content script on the button click; verify in M2, fallback is opening the editor. (M2)
-- **Shortcut chips:** read from `commands.getAll()`. (M1)
-- **Restricted pages from a shortcut:** badge + tooltip, no `notifications` permission. (M1/M2)
+- **Restricted pages from a shortcut:** badge + tooltip, no `notifications` permission. (M2)
 
 ## Open items / to verify
+
+- **M1, manual:** with the real toolbar popup, confirm `tabs.query` returns the page URL (activeTab grants it on click). Headless tests can't click the toolbar, so the URL is injected in e2e. If a normal page ever shows the restricted notice, that assumption is wrong.
+- Popup copy uses straight apostrophes exactly as written in the spec.
 
 - WXT: runtime-registered content scripts and a closed-mode Shadow DOM UI (M2).
 - Whether a specific host pattern satisfies `captureVisibleTab` for the e2e build (M2/M3 spike). If not, e2e covers the pure-logic paths and capture is covered by manual QA.
 - Offscreen document lifetime for reason `BLOBS` (M2).
-- `docs/06-PRIVACY-POLICY.md` needs one sentence: local history keeps the original (unblurred) capture so it can be re-edited; clearing history deletes it. **Not changed yet — needs owner approval.**
+- `site/privacy.html` (M8) must carry the same history sentence now in `docs/06-PRIVACY-POLICY.md` (added in M1: local history keeps the original capture so it can be re-edited; thumbnails show blur applied; clearing history deletes it). Owner: please read the wording.
 - Site: self-host Geist instead of the Google Fonts `@import` in `docs/05-WEBSITE.md` (visitor IPs would reach Google, contradicting the privacy policy). (M8)
 
 ## Placeholders still visible

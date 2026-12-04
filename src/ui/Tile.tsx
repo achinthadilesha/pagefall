@@ -34,7 +34,7 @@ export function Tile({
         {icon}
       </span>
       <span className={styles.label}>{label}</span>
-      {shortcut}
+      <span className={styles.shortcut}>{shortcut}</span>
     </button>
   );
 }

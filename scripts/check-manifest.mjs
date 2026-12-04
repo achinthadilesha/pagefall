@@ -17,6 +17,7 @@ const PERMISSIONS = [
   'storage',
   'unlimitedStorage',
 ];
+const E2E_ONLY_MARKERS = ['Pagefall UI playground', 'tabUrl'];
 const E2E_HOSTS = ['http://127.0.0.1/*', 'http://localhost/*'];
 
 if (!existsSync(join(dir, 'manifest.json'))) {
@@ -76,9 +77,13 @@ for (const f of walk(dir)) {
     fail(`remote CSS import in ${f}`);
   if (/\.(js|css)$/.test(f) && /fonts\.googleapis|fonts\.gstatic/.test(readFileSync(f, 'utf8')))
     fail(`Google Fonts reference in ${f}`);
-  // The component playground is dev/e2e only; it must never ship in the store zip.
-  if (!e2e && /\.js$/.test(f) && readFileSync(f, 'utf8').includes('Pagefall UI playground'))
-    fail(`UI playground leaked into production bundle: ${f}`);
+  // Dev/e2e-only code (component playground, popup test hooks) must never ship in the store bundle.
+  if (!e2e && /\.js$/.test(f)) {
+    const text = readFileSync(f, 'utf8');
+    for (const marker of E2E_ONLY_MARKERS)
+      if (text.includes(marker))
+        fail(`e2e-only code ("${marker}") leaked into production bundle: ${f}`);
+  }
 }
 
 if (errors.length) {

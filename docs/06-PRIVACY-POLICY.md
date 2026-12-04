@@ -20,7 +20,7 @@ Blur, pixelate and redact are applied to the exported pixels. Pagefall does not 
 ## Information stored on your device
 Pagefall keeps a small amount of data in your browser's local extension storage so it works the way you left it:
 - Your settings (default format, quality, shortcuts, editor preferences).
-- Recent captures and their thumbnails, so you can reopen them. You can turn this off or clear it in Settings.
+- Recent captures and their thumbnails, so you can reopen and keep editing them. To make that possible, a recent capture is stored as it was taken, before any blur or redaction you added; blur and redaction are applied only to files you export, and thumbnails show them applied. You can turn this off or clear it in Settings, which deletes the stored captures.
 
 This data stays on your device. Uninstalling Pagefall deletes it.
 

@@ -29,3 +29,9 @@
   font-size: 13px;
   font-weight: var(--pf-weight-semibold);
 }
+
+.shortcut {
+  display: inline-flex;
+  min-height: 19px;
+  color: var(--pf-muted);
+}

@@ -1,19 +1,7 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { expect, test, watch } from './fixtures';
 
 // Only exists inside the extension page (evaluated in the browser), not in the Node test process.
 declare const chrome: { commands: { getAll(): Promise<Array<{ name?: string }>> } };
-
-/** Collects console errors, page errors and any request that leaves the extension (there must be none). */
-function watch(page: Page) {
-  const problems: string[] = [];
-  page.on('console', (m) => m.type() === 'error' && problems.push(`console: ${m.text()}`));
-  page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
-  page.on('request', (r) => {
-    if (!/^(chrome-extension|data|blob):/.test(r.url())) problems.push(`network: ${r.url()}`);
-  });
-  return problems;
-}
 
 test('manifest registers the service worker and the three commands', async ({
   context,
