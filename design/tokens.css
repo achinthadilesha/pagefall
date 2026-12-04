@@ -1,0 +1,94 @@
+/* Pagefall design tokens — "Ink & Cobalt"
+   Light chrome (popup, overlays, website) + dark editor. */
+
+@import url("https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap");
+/* NOTE: in the extension, bundle Geist + Geist Mono locally (woff2 in /public/fonts) —
+   MV3 extension pages should not depend on a remote font CDN. The @import is for the website only. */
+
+:root {
+  /* Type */
+  --pf-font-sans: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --pf-font-mono: "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --pf-text-xs: 11px;    /* section labels, uppercase, +0.06em tracking, 600 */
+  --pf-text-sm: 12.5px;  /* meta, captions */
+  --pf-text-md: 13.5px;  /* body in extension UI */
+  --pf-text-lg: 15.5px;  /* website body */
+  --pf-text-xl: 17px;    /* dialog titles */
+  --pf-text-2xl: 24px;   /* sheet headline */
+  --pf-weight-regular: 400;
+  --pf-weight-medium: 500;
+  --pf-weight-semibold: 600;
+  --pf-weight-bold: 700;
+
+  /* Brand */
+  --pf-cobalt: #2B4EFF;         /* primary action, selection */
+  --pf-cobalt-hover: #1F3BD6;
+  --pf-cobalt-tint: #F0F3FF;    /* selected tile bg (light) */
+  --pf-cobalt-soft: #8EA2FF;    /* links/accents on dark */
+
+  /* Light surfaces */
+  --pf-ink: #15171C;            /* primary text */
+  --pf-ink-2: #3A3F4B;          /* secondary text */
+  --pf-muted: #5E6573;          /* tertiary text, ≥4.5:1 on white */
+  --pf-line: #E4E6EB;           /* borders */
+  --pf-line-soft: #EEF0F3;      /* dividers */
+  --pf-ground: #F6F7F9;         /* section background */
+  --pf-fill: #F1F2F5;           /* segmented control track, kbd */
+  --pf-surface: #FFFFFF;
+
+  /* Annotation palette (editor swatches, in order) */
+  --pf-ann-red: #FF4D2E;        /* default annotation colour */
+  --pf-ann-amber: #FFB020;
+  --pf-ann-cobalt: #2B4EFF;
+  --pf-ann-green: #12B76A;
+  --pf-ann-ink: #15171C;
+  --pf-ann-white: #FFFFFF;
+
+  /* Radius */
+  --pf-r-xs: 4px;   /* kbd, badges */
+  --pf-r-sm: 7px;   /* segmented items */
+  --pf-r-md: 10px;  /* buttons, inputs, tool buttons */
+  --pf-r-lg: 12px;  /* tiles, cards */
+  --pf-r-xl: 16px;  /* dialogs, sheets */
+  --pf-r-pill: 999px;
+
+  /* Spacing (4-pt) */
+  --pf-s-1: 4px; --pf-s-2: 8px; --pf-s-3: 12px; --pf-s-4: 16px;
+  --pf-s-5: 20px; --pf-s-6: 24px; --pf-s-8: 32px; --pf-s-10: 40px;
+
+  /* Sizes */
+  --pf-control-h: 40px;   /* inputs, secondary buttons */
+  --pf-cta-h: 48px;       /* primary CTA in popup/sheets */
+  --pf-icon-btn: 36px;    /* header icon buttons (touch target ≥ 36 in dense chrome) */
+  --pf-tool-btn: 44px;    /* editor tool rail buttons */
+
+  /* Elevation */
+  --pf-shadow-pop: 0 12px 32px rgba(15, 17, 21, .35);
+  --pf-shadow-card: 0 1px 3px rgba(21, 23, 28, .12);
+  --pf-shadow-seg: 0 1px 2px rgba(21, 23, 28, .12);
+
+  /* Motion */
+  --pf-ease: cubic-bezier(.2, .8, .2, 1);
+  --pf-dur-fast: 120ms;
+  --pf-dur: 200ms;
+}
+
+/* Editor (always dark) */
+.pf-dark {
+  --pf-bg: #0F1115;           /* canvas backdrop */
+  --pf-chrome: #14171C;       /* top bar, tool rail, side panel */
+  --pf-panel: #171A20;        /* dialogs on dark */
+  --pf-raised: #1B1F26;       /* secondary buttons */
+  --pf-selected: #262B34;     /* selected segmented item */
+  --pf-selected-cobalt: #1B2340; /* selected card / layer row */
+  --pf-line: #2A2F39;
+  --pf-line-soft: #252A33;
+  --pf-text: #E8EAEE;
+  --pf-text-2: #C9CED8;
+  --pf-muted: #9AA1AE;
+  --pf-disabled: #6B7280;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --pf-dur-fast: 0ms; --pf-dur: 0ms; }
+}
