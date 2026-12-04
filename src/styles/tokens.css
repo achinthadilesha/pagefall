@@ -1,0 +1,151 @@
+/* Pagefall design tokens — "Ink & Cobalt"
+   Copy of design/tokens.css for the extension.
+   Differences from the design file (see docs/PROGRESS.md):
+   1. No Google Fonts @import — Geist is bundled locally (src/styles/fonts.css).
+   2. Font stacks name "Geist Variable" / "Geist Mono Variable" (Fontsource family names).
+   3. The "Extension tokens" block at the end adds values the design spec uses but
+      tokens.css lacks (overlay pill colours, scrim, switch-off grey). */
+
+:root {
+  /* Type */
+  --pf-font-sans: 'Geist Variable', 'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --pf-font-mono:
+    'Geist Mono Variable', 'Geist Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  --pf-text-xs: 11px; /* section labels, uppercase, +0.06em tracking, 600 */
+  --pf-text-sm: 12.5px; /* meta, captions */
+  --pf-text-md: 13.5px; /* body in extension UI */
+  --pf-text-lg: 15.5px; /* website body */
+  --pf-text-xl: 17px; /* dialog titles */
+  --pf-text-2xl: 24px; /* sheet headline */
+  --pf-weight-regular: 400;
+  --pf-weight-medium: 500;
+  --pf-weight-semibold: 600;
+  --pf-weight-bold: 700;
+
+  /* Brand */
+  --pf-cobalt: #2b4eff; /* primary action, selection */
+  --pf-cobalt-hover: #1f3bd6;
+  --pf-cobalt-tint: #f0f3ff; /* selected tile bg (light) */
+  --pf-cobalt-soft: #8ea2ff; /* links/accents on dark */
+
+  /* Light surfaces */
+  --pf-ink: #15171c; /* primary text */
+  --pf-ink-2: #3a3f4b; /* secondary text */
+  --pf-muted: #5e6573; /* tertiary text, ≥4.5:1 on white */
+  --pf-line: #e4e6eb; /* borders */
+  --pf-line-soft: #eef0f3; /* dividers */
+  --pf-ground: #f6f7f9; /* section background */
+  --pf-fill: #f1f2f5; /* segmented control track, kbd */
+  --pf-surface: #ffffff;
+
+  /* Annotation palette (editor swatches, in order) */
+  --pf-ann-red: #ff4d2e; /* default annotation colour */
+  --pf-ann-amber: #ffb020;
+  --pf-ann-cobalt: #2b4eff;
+  --pf-ann-green: #12b76a;
+  --pf-ann-ink: #15171c;
+  --pf-ann-white: #ffffff;
+
+  /* Radius */
+  --pf-r-xs: 4px; /* kbd, badges */
+  --pf-r-sm: 7px; /* segmented items */
+  --pf-r-md: 10px; /* buttons, inputs, tool buttons */
+  --pf-r-lg: 12px; /* tiles, cards */
+  --pf-r-xl: 16px; /* dialogs, sheets */
+  --pf-r-pill: 999px;
+
+  /* Spacing (4-pt) */
+  --pf-s-1: 4px;
+  --pf-s-2: 8px;
+  --pf-s-3: 12px;
+  --pf-s-4: 16px;
+  --pf-s-5: 20px;
+  --pf-s-6: 24px;
+  --pf-s-8: 32px;
+  --pf-s-10: 40px;
+
+  /* Sizes */
+  --pf-control-h: 40px; /* inputs, secondary buttons */
+  --pf-cta-h: 48px; /* primary CTA in popup/sheets */
+  --pf-icon-btn: 36px; /* header icon buttons (touch target ≥ 36 in dense chrome) */
+  --pf-tool-btn: 44px; /* editor tool rail buttons */
+
+  /* Elevation */
+  --pf-shadow-pop: 0 12px 32px rgba(15, 17, 21, 0.35);
+  --pf-shadow-card: 0 1px 3px rgba(21, 23, 28, 0.12);
+  --pf-shadow-seg: 0 1px 2px rgba(21, 23, 28, 0.12);
+
+  /* Motion */
+  --pf-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --pf-dur-fast: 120ms;
+  --pf-dur: 200ms;
+}
+
+/* Editor (always dark) */
+.pf-dark {
+  --pf-bg: #0f1115; /* canvas backdrop */
+  --pf-chrome: #14171c; /* top bar, tool rail, side panel */
+  --pf-panel: #171a20; /* dialogs on dark */
+  --pf-raised: #1b1f26; /* secondary buttons */
+  --pf-selected: #262b34; /* selected segmented item */
+  --pf-selected-cobalt: #1b2340; /* selected card / layer row */
+  --pf-line: #2a2f39;
+  --pf-line-soft: #252a33;
+  --pf-text: #e8eaee;
+  --pf-text-2: #c9ced8;
+  --pf-muted: #9aa1ae;
+  --pf-disabled: #6b7280;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --pf-dur-fast: 0ms;
+    --pf-dur: 0ms;
+  }
+}
+
+/* ---- Extension tokens (not in design/tokens.css) ---- */
+:root {
+  --pf-scrim: rgba(15, 17, 21, 0.55); /* region-select dim (Spec §2b) */
+  --pf-overlay-raised: #2e333d; /* pill track, kbd on pill, Copy button (Spec §2a/2b) */
+  --pf-overlay-fill: #5b78ff; /* pill progress fill (Spec §2a) */
+  --pf-overlay-muted: #b8bec9; /* muted text on the ink pill */
+  --pf-overlay-text: #f3f4f6; /* primary text on the ink pill */
+  --pf-switch-off: #c9cdd6; /* switch track off, placeholder bars */
+  --pf-line-strong: #c9cdd6; /* outline buttons, range track */
+  --pf-focus-ring: var(--pf-cobalt);
+}
+.pf-dark {
+  --pf-focus-ring: var(--pf-cobalt-soft);
+}
+
+/* ---- Semantic aliases: components use these so one class works in light and dark ---- */
+:root {
+  --pf-c-text: var(--pf-ink);
+  --pf-c-text-2: var(--pf-ink-2);
+  --pf-c-surface: var(--pf-surface); /* secondary buttons, dialogs */
+  --pf-c-field: var(--pf-surface); /* text inputs */
+  --pf-c-track: var(--pf-fill); /* segmented track, kbd */
+  --pf-c-seg-on: var(--pf-surface); /* selected segmented item */
+  --pf-c-seg-shadow: var(--pf-shadow-seg);
+  --pf-c-hover: var(--pf-fill); /* ghost hover */
+  --pf-c-disabled: var(--pf-muted);
+  --pf-c-card-on-bg: var(--pf-cobalt-tint); /* selected tile / card */
+  --pf-c-card-on-text: var(--pf-cobalt-hover);
+  --pf-c-switch-off: var(--pf-switch-off);
+  --pf-c-field-line: var(--pf-line);
+}
+.pf-dark {
+  --pf-c-text: var(--pf-text);
+  --pf-c-text-2: var(--pf-text-2);
+  --pf-c-surface: var(--pf-panel);
+  --pf-c-field: var(--pf-bg);
+  --pf-c-track: var(--pf-bg);
+  --pf-c-seg-on: var(--pf-selected);
+  --pf-c-seg-shadow: none;
+  --pf-c-hover: var(--pf-raised);
+  --pf-c-disabled: var(--pf-disabled);
+  --pf-c-card-on-bg: var(--pf-selected-cobalt);
+  --pf-c-card-on-text: var(--pf-text);
+  --pf-c-switch-off: var(--pf-selected);
+}

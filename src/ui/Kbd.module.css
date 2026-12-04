@@ -1,0 +1,11 @@
+.kbd {
+  display: inline-block;
+  padding: 1px 4px;
+  border: 1px solid var(--pf-line);
+  border-radius: var(--pf-r-xs);
+  background: var(--pf-c-track);
+  color: var(--pf-muted);
+  font-family: var(--pf-font-mono);
+  font-size: 10.5px;
+  line-height: 1.4;
+}

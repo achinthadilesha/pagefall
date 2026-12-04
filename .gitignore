@@ -1,0 +1,11 @@
+node_modules
+.output
+.wxt
+.wxt-cache
+stats.html
+test-results
+playwright-report
+*.log
+.env*
+.DS_Store
+Thumbs.db

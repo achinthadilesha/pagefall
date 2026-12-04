@@ -1,0 +1,35 @@
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pf-s-2);
+}
+.box {
+  display: flex;
+  height: var(--pf-control-h);
+  overflow: hidden;
+  border: 1px solid var(--pf-c-field-line);
+  border-radius: 9px;
+  background: var(--pf-c-field);
+}
+.box:focus-within {
+  outline: 2px solid var(--pf-focus-ring);
+  outline-offset: 2px;
+}
+.input {
+  flex: 1;
+  min-width: 0;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: var(--pf-c-text);
+  font-size: var(--pf-text-sm);
+  outline: none;
+}
+.suffix {
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  border-left: 1px solid var(--pf-c-field-line);
+  color: var(--pf-muted);
+  font-size: var(--pf-text-sm);
+}

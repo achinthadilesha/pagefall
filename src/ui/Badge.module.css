@@ -1,0 +1,15 @@
+.badge {
+  display: inline-block;
+  padding: 1px 5px;
+  border: 1px solid var(--pf-line);
+  border-radius: var(--pf-r-xs);
+  font-family: var(--pf-font-mono);
+  font-size: 10.5px;
+  line-height: 1.4;
+  color: var(--pf-c-text-2);
+}
+.cobalt {
+  border-color: var(--pf-cobalt);
+  background: var(--pf-c-card-on-bg);
+  color: var(--pf-c-card-on-text);
+}

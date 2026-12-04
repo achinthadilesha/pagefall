@@ -1,0 +1,4 @@
+/* Bundled Geist (OFL-1.1) via Fontsource. Vite emits the woff2 files into the
+   extension package — nothing is fetched from a CDN. */
+@import '@fontsource-variable/geist/wght.css';
+@import '@fontsource-variable/geist-mono/wght.css';

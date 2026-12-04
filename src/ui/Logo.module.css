@@ -1,0 +1,9 @@
+.logo {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--pf-r-md);
+  background: var(--pf-cobalt);
+  color: var(--pf-surface);
+}

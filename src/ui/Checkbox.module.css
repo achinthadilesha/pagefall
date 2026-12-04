@@ -1,0 +1,15 @@
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  font-size: 13px;
+  color: var(--pf-c-text);
+  cursor: pointer;
+}
+.box {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--pf-cobalt);
+}
