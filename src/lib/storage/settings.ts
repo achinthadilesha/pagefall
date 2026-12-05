@@ -4,11 +4,15 @@ export type CaptureMode = 'full' | 'visible' | 'region';
 export type ExportFormat = 'png' | 'jpeg' | 'pdf';
 export type PdfLayout = 'tall' | 'a4' | 'letter';
 
+export const RESOLUTIONS = [100, 75, 50, 25] as const;
+export type ResolutionPercent = (typeof RESOLUTIONS)[number];
+
 export interface Settings {
   mode: CaptureMode;
   format: ExportFormat;
   jpegQuality: number;
-  resolution: 1 | 2;
+  /** Export size as a percentage of the captured pixels; 100 is the highest available. */
+  resolution: ResolutionPercent;
   pdfLayout: PdfLayout;
   openEditor: boolean;
   includeAnnotations: boolean;
@@ -21,7 +25,7 @@ export const DEFAULT_SETTINGS: Settings = {
   mode: 'full',
   format: 'png',
   jpegQuality: 90,
-  resolution: 2,
+  resolution: 100,
   pdfLayout: 'tall',
   openEditor: true,
   includeAnnotations: true,
@@ -57,7 +61,7 @@ export function normalizeSettings(raw: unknown): Settings {
     mode: oneOf(MODES, r.mode, d.mode),
     format: oneOf(FORMATS, r.format, d.format),
     jpegQuality: Math.min(100, Math.max(40, Math.round(q))),
-    resolution: r.resolution === 1 ? 1 : 2,
+    resolution: oneOf(RESOLUTIONS, r.resolution, d.resolution),
     pdfLayout: oneOf(LAYOUTS, r.pdfLayout, d.pdfLayout),
     openEditor: bool(r.openEditor, d.openEditor),
     includeAnnotations: bool(r.includeAnnotations, d.includeAnnotations),

@@ -26,7 +26,7 @@ test('saves straight to a file when "Open editor after capture" is off', async (
       settings: {
         openEditor: false,
         format: 'png',
-        resolution: 1,
+        resolution: 100,
         filenameTemplate: 'direct-{host}',
       },
     }),

@@ -19,6 +19,11 @@ test('settings save as they change and survive a reload', async ({ context, exte
   await page.getByRole('radio', { name: 'Visible area' }).click();
   await page.getByRole('radio', { name: 'JPEG' }).click();
   await page.getByRole('slider', { name: 'JPEG quality' }).fill('70');
+  await expect(page.getByRole('radio', { name: 'Original' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
+  await page.getByRole('radio', { name: '75%' }).click();
   await page.getByRole('switch', { name: /Open editor after capture/ }).click();
   await page.getByRole('textbox', { name: 'File name' }).fill('shot-{host}');
   await expect(page.getByText('shot-northwind-dev.jpg')).toBeVisible();

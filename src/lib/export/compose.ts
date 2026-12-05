@@ -14,7 +14,7 @@ export const MAX_CANVAS_AREA = 250_000_000;
 export const DEFAULT_THEME: Theme = { light: 'rgb(255, 255, 255)', ink: 'rgb(21, 23, 28)' };
 
 export interface ComposeOptions {
-  /** Output pixels per CSS pixel of the page: 1 or 2 for files, the capture's own scale for the clipboard. */
+  /** Output pixels per CSS pixel of the page: the capture's own scale is the highest (native) size. */
   pxPerCss: number;
   /** Draw arrows, shapes, text and steps. Blur/pixelate/redact are always applied. */
   includeAnnotations: boolean;
@@ -29,10 +29,8 @@ export interface Composed {
   pxPerCss: number;
 }
 
-/** 2× only exists when the capture itself has at least 2 device pixels per CSS pixel. */
-export const maxResolution = (scale: number): 1 | 2 => (scale >= 2 ? 2 : 1);
-export const outputPxPerCss = (scale: number, resolution: 1 | 2): number =>
-  resolution === 2 && scale >= 2 ? 2 : 1;
+/** Output pixels per CSS pixel for a size given as a percentage of the captured pixels (100 = native). */
+export const exportPxPerCss = (scale: number, percent: number): number => (scale * percent) / 100;
 
 /** Size of the exported image for a crop at `k` output pixels per captured pixel, shrunk to fit a canvas. */
 export function outputSize(

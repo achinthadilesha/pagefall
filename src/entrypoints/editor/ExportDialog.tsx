@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Theme } from '@/lib/editor/render';
 import { effectiveCrop } from '@/lib/editor/crop';
 import { formatBytes } from '@/lib/format';
-import { composeCapture, maxResolution, outputPxPerCss, outputSize } from '@/lib/export/compose';
+import { composeCapture, exportPxPerCss, outputSize } from '@/lib/export/compose';
 import type { Composed } from '@/lib/export/compose';
 import { saveBlob } from '@/lib/export/download';
 import { encodeComposed, estimateBytes } from '@/lib/export/encode';
@@ -11,8 +11,8 @@ import { EXTENSIONS, sanitizeBaseName } from '@/lib/export/filename';
 import { pageCount } from '@/lib/export/pdfLayout';
 import type { Doc } from '@/lib/editor/annotations';
 import type { CaptureMeta } from '@/lib/storage/captures';
-import { saveSettings } from '@/lib/storage/settings';
-import type { ExportFormat, PdfLayout, Settings } from '@/lib/storage/settings';
+import { RESOLUTIONS, saveSettings } from '@/lib/storage/settings';
+import type { ExportFormat, PdfLayout, ResolutionPercent, Settings } from '@/lib/storage/settings';
 import { Button, Checkbox, Dialog, Segmented, Slider, TextField, cx } from '@/ui';
 import styles from './Editor.module.css';
 
@@ -52,21 +52,18 @@ export function ExportDialog(p: Props) {
 function Form({ onClose, meta, doc, settings, theme, onSaved, onError }: Props) {
   const [format, setFormat] = useState<ExportFormat>(settings.format);
   const [quality, setQuality] = useState(settings.jpegQuality);
-  const [resolution, setResolution] = useState<1 | 2>(settings.resolution);
+  const [resolution, setResolution] = useState<ResolutionPercent>(settings.resolution);
   const [layout, setLayout] = useState<PdfLayout>(settings.pdfLayout);
   const [include, setInclude] = useState(settings.includeAnnotations);
   const [remember, setRemember] = useState(settings.rememberExportSettings);
   const [base, setBase] = useState(() => defaultBaseName(settings.filenameTemplate, meta));
   const [busy, setBusy] = useState(false);
 
-  const hasResolution = maxResolution(meta.scale) === 2;
-  const effectiveResolution: 1 | 2 = hasResolution ? resolution : 1;
-  const pxPerCss = outputPxPerCss(meta.scale, effectiveResolution);
+  const pxPerCss = exportPxPerCss(meta.scale, resolution);
   const crop = useMemo(
     () => effectiveCrop(doc.crop, meta.width, meta.height),
     [doc.crop, meta.width, meta.height],
   );
-  const cssWidth = Math.round(crop.w / meta.scale);
   const out = outputSize(crop.w, crop.h, pxPerCss / meta.scale);
 
   // The composed image is shared by the estimate and the download, and rebuilt only when it would change.
@@ -200,22 +197,23 @@ function Form({ onClose, meta, doc, settings, theme, onSaved, onError }: Props) 
         </fieldset>
       )}
 
-      {format !== 'pdf' && hasResolution && (
-        <div className={styles.field}>
-          <span className="pf-label" id="resolution-label">
-            Resolution
-          </span>
-          <Segmented
-            aria-label="Resolution"
-            value={String(resolution) as '1' | '2'}
-            options={[
-              { value: '1', label: `1× · ${cssWidth} px wide` },
-              { value: '2', label: `2× · ${cssWidth * 2} px wide` },
-            ]}
-            onChange={(v) => setResolution(v === '2' ? 2 : 1)}
-          />
-        </div>
-      )}
+      <div className={styles.field}>
+        <span className="pf-label" id="resolution-label">
+          Resolution
+        </span>
+        <Segmented
+          aria-label="Resolution"
+          value={String(resolution) as `${ResolutionPercent}`}
+          options={RESOLUTIONS.map((r) => ({
+            value: String(r) as `${ResolutionPercent}`,
+            label: r === 100 ? 'Original' : `${r}%`,
+          }))}
+          onChange={(v) => setResolution(Number(v) as ResolutionPercent)}
+        />
+        <p className={styles.layoutHint} data-testid="export-size">
+          {out.w} × {out.h} px{resolution === 100 ? ' · highest available' : ''}
+        </p>
+      </div>
 
       <TextField
         label="File name"

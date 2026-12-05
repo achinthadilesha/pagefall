@@ -11,7 +11,13 @@ import {
   storageUsage,
   trimToLatest,
 } from '@/lib/storage/housekeeping';
-import type { CaptureMode, ExportFormat, PdfLayout } from '@/lib/storage/settings';
+import { RESOLUTIONS } from '@/lib/storage/settings';
+import type {
+  CaptureMode,
+  ExportFormat,
+  PdfLayout,
+  ResolutionPercent,
+} from '@/lib/storage/settings';
 import { useSettings } from '@/lib/storage/useSettings';
 import { Button, Checkbox, Dialog, Logo, Segmented, Slider, Switch, TextField } from '@/ui';
 import styles from './Options.module.css';
@@ -143,23 +149,22 @@ export function Options() {
               />
             </div>
           )}
-          {settings.format !== 'pdf' && (
-            <div className={styles.field}>
-              <span className="pf-label">Resolution</span>
-              <Segmented
-                aria-label="Resolution"
-                value={String(settings.resolution) as '1' | '2'}
-                options={[
-                  { value: '1', label: '1×' },
-                  { value: '2', label: '2×' },
-                ]}
-                onChange={(v) => update({ resolution: v === '2' ? 2 : 1 })}
-              />
-              <p className={styles.help}>
-                2× applies to captures taken on a high-resolution display.
-              </p>
-            </div>
-          )}
+          <div className={styles.field}>
+            <span className="pf-label">Resolution</span>
+            <Segmented
+              aria-label="Resolution"
+              value={String(settings.resolution) as `${ResolutionPercent}`}
+              options={RESOLUTIONS.map((r) => ({
+                value: String(r) as `${ResolutionPercent}`,
+                label: r === 100 ? 'Original' : `${r}%`,
+              }))}
+              onChange={(v) => update({ resolution: Number(v) as ResolutionPercent })}
+            />
+            <p className={styles.help}>
+              Original keeps every pixel Pagefall captured, which is the highest available. Smaller
+              sizes make smaller files. You can change this for each download.
+            </p>
+          </div>
           <div className={styles.field}>
             <TextField
               label="File name"

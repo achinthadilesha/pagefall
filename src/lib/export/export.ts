@@ -1,15 +1,15 @@
 import type { Theme } from '../editor/render';
 import type { Annotation } from '../editor/types';
 import type { CaptureMeta } from '../storage/captures';
-import type { ExportFormat, PdfLayout } from '../storage/settings';
-import { composeCapture, outputPxPerCss } from './compose';
+import type { ExportFormat, PdfLayout, ResolutionPercent } from '../storage/settings';
+import { composeCapture, exportPxPerCss } from './compose';
 import { encodeComposed } from './encode';
 import { buildBaseName, EXTENSIONS } from './filename';
 
 export interface ExportSettings {
   format: ExportFormat;
   jpegQuality: number;
-  resolution: 1 | 2;
+  resolution: ResolutionPercent;
   pdfLayout: PdfLayout;
   includeAnnotations: boolean;
 }
@@ -26,8 +26,8 @@ export async function exportCapture(
   settings: ExportSettings,
   theme?: Theme,
 ): Promise<ExportResult> {
-  // PDFs use the same resolution rule as images, capped at 2× the page's CSS size.
-  const pxPerCss = outputPxPerCss(meta.scale, settings.resolution);
+  // Native resolution unless the user chose a smaller size; PDFs follow the same rule.
+  const pxPerCss = exportPxPerCss(meta.scale, settings.resolution);
   const composed = await composeCapture(meta, doc, {
     pxPerCss,
     includeAnnotations: settings.includeAnnotations,

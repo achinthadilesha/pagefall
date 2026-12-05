@@ -36,7 +36,12 @@ test('dialog shows the right options for each format', async ({ context, extensi
   await expect(dialog.getByText('Lossless, sharp text')).toBeVisible();
   await expect(dialog.getByRole('slider', { name: 'Quality' })).toHaveCount(0);
   await expect(dialog.getByText(/Estimated size/)).toBeVisible({ timeout: 15_000 });
-  await expect(dialog.getByRole('radiogroup', { name: 'Resolution' })).toHaveCount(0); // capture DPR 1: 1× only
+  // Resolution is always offered; Original is the default and the highest available.
+  await expect(dialog.getByRole('radio', { name: 'Original' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
+  await expect(dialog.getByTestId('export-size')).toHaveText('800 × 1200 px · highest available');
 
   await dialog.getByRole('radio', { name: /JPEG/ }).click();
   await expect(dialog.getByRole('slider', { name: 'Quality' })).toBeVisible();
@@ -235,7 +240,7 @@ test('PDF can be split into A4 and Letter pages', async ({ context, extensionId 
   }
 });
 
-test('crop and 2× resolution set the output size', async ({ context, extensionId }) => {
+test('resolution defaults to the highest and can be lowered', async ({ context, extensionId }) => {
   const page = await openSeeded(context, extensionId, {
     width: 1600,
     height: 2400,
@@ -245,34 +250,55 @@ test('crop and 2× resolution set the output size', async ({ context, extensionI
   await openDialog(page);
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByRole('radiogroup', { name: 'Resolution' })).toBeVisible();
-  await expect(dialog.getByRole('radio', { name: '1× · 800 px wide' })).toBeVisible();
-  await expect(dialog.getByRole('radio', { name: '2× · 1600 px wide' })).toBeVisible();
-
-  await dialog.getByRole('radio', { name: /^2×/ }).click();
+  await expect(dialog.getByRole('radio', { name: 'Original' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
+  await expect(dialog.getByTestId('export-size')).toHaveText('1600 × 2400 px · highest available');
   await save(page, 'png');
   let out = await lastExport(page);
   let probe = await probeImage(page, out.base64, out.mime, []);
   expect([probe.width, probe.height]).toEqual([1600, 2400]);
   await page.getByText(/^Saved /).waitFor({ state: 'hidden', timeout: 10_000 });
 
+  // Lower it: 50% of the captured pixels is the page's CSS size.
   await openDialog(page);
-  await dialog.getByRole('radio', { name: /^1×/ }).click();
+  await expect(dialog.getByRole('radio', { name: 'Original' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
+  await dialog.getByRole('radio', { name: '50%' }).click();
+  await expect(dialog.getByTestId('export-size')).toHaveText('800 × 1200 px');
   await save(page, 'png');
   out = await lastExport(page);
   probe = await probeImage(page, out.base64, out.mime, []);
   expect([probe.width, probe.height]).toEqual([800, 1200]);
   await page.getByText(/^Saved /).waitFor({ state: 'hidden', timeout: 10_000 });
 
-  // Crop to 400 × 300 CSS px (800 × 600 device px) and export at 1×.
+  // The choice is remembered like the other export settings.
+  await openDialog(page);
+  await expect(dialog.getByRole('radio', { name: '50%' })).toHaveAttribute('aria-checked', 'true');
+  await dialog.getByRole('radio', { name: 'Original' }).click();
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+
+  // Lowering applies to PDFs too: the picture inside is smaller.
+  await openDialog(page);
+  await dialog.getByRole('radio', { name: 'Original' }).click();
+  await dialog.getByRole('radio', { name: /PDF/ }).click();
+  await expect(dialog.getByRole('radiogroup', { name: 'Resolution' })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+
+  // Crop to 400 × 300 CSS px (800 × 600 device px); exported at the highest resolution.
   await page.keyboard.press('c');
   await dragImage(page, [100, 100], [500, 400]);
   await page.keyboard.press('Enter');
   await openDialog(page);
+  await dialog.getByRole('radio', { name: 'Original' }).click();
   await save(page, 'png');
   out = await lastExport(page);
   probe = await probeImage(page, out.base64, out.mime, []);
-  expect(Math.abs(probe.width - 400)).toBeLessThanOrEqual(2);
-  expect(Math.abs(probe.height - 300)).toBeLessThanOrEqual(2);
+  expect(Math.abs(probe.width - 800)).toBeLessThanOrEqual(4);
+  expect(Math.abs(probe.height - 600)).toBeLessThanOrEqual(4);
 });
 
 test('file name is cleaned, and settings are remembered only when asked', async ({

@@ -28,4 +28,11 @@ describe('normalizeSettings', () => {
       '{host}-{title}-{date}',
     );
   });
+  it('defaults to the highest resolution and accepts only the offered sizes', () => {
+    expect(normalizeSettings({}).resolution).toBe(100);
+    expect(normalizeSettings({ resolution: 50 }).resolution).toBe(50);
+    expect(normalizeSettings({ resolution: 2 }).resolution).toBe(100); // old 1×/2× values
+    expect(normalizeSettings({ resolution: 1 }).resolution).toBe(100);
+    expect(normalizeSettings({ resolution: 33 }).resolution).toBe(100);
+  });
 });

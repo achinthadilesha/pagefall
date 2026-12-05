@@ -1,25 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { formatBytes } from '../format';
-import {
-  MAX_CANVAS_AREA,
-  MAX_CANVAS_DIM,
-  maxResolution,
-  outputPxPerCss,
-  outputSize,
-} from './compose';
+import { MAX_CANVAS_AREA, MAX_CANVAS_DIM, exportPxPerCss, outputSize } from './compose';
 
 describe('resolution', () => {
-  it('offers 2× only for captures with at least 2 device px per CSS px', () => {
-    expect(maxResolution(1)).toBe(1);
-    expect(maxResolution(1.5)).toBe(1);
-    expect(maxResolution(2)).toBe(2);
-    expect(maxResolution(3)).toBe(2);
+  it('native (100%) is the capture scale, the highest available', () => {
+    expect(exportPxPerCss(1, 100)).toBe(1);
+    expect(exportPxPerCss(2, 100)).toBe(2);
+    expect(exportPxPerCss(3, 100)).toBe(3);
   });
-  it('maps the choice to output pixels per CSS pixel', () => {
-    expect(outputPxPerCss(1, 2)).toBe(1); // 2× not available → 1×
-    expect(outputPxPerCss(2, 1)).toBe(1);
-    expect(outputPxPerCss(2, 2)).toBe(2);
-    expect(outputPxPerCss(3, 2)).toBe(2);
+  it('smaller sizes are a percentage of native', () => {
+    expect(exportPxPerCss(2, 50)).toBe(1);
+    expect(exportPxPerCss(2, 75)).toBe(1.5);
+    expect(exportPxPerCss(1, 25)).toBe(0.25);
   });
 });
 
