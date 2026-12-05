@@ -1,8 +1,8 @@
 import { browser } from 'wxt/browser';
 import type { Browser } from 'wxt/browser';
 import { HISTORY_MAX_BYTES, HISTORY_MAX_ITEMS, MIN_CAPTURE_INTERVAL_MS } from '../constants';
-import { sendMessage, sendToTab } from '../messaging';
-import type { DonePayload, FrameInfo, Message } from '../messaging';
+import { isMessage, sendMessage, sendToTab } from '../messaging';
+import type { DonePayload, FrameInfo, Message, ProgressPayload, ProgressPhase } from '../messaging';
 import {
   deleteFrames,
   enforceLimits,
@@ -61,6 +61,67 @@ async function confirmSaved(tabId: number | undefined, title: string): Promise<v
   }, 6000);
 }
 
+// ---- The progress window (full-page capture) ----
+
+const PROGRESS_WIDTH = 420;
+const PROGRESS_HEIGHT = 680;
+
+/** Tell the progress window what is happening. Nothing is listening for other capture modes, which is fine. */
+export function report(
+  sessionId: string,
+  phase: ProgressPhase,
+  extra: Partial<ProgressPayload> = {},
+): Promise<void> {
+  return sendMessage({ type: 'CAPTURE_PROGRESS', sessionId, phase, ...extra }).then(
+    () => undefined,
+    () => undefined,
+  );
+}
+
+/**
+ * Open a small window beside the page that shows the capture's progress, and wait until it is ready to
+ * listen. Returns false when it couldn't open, and the page then shows its own small pill instead.
+ */
+async function openProgressWindow(tab: Tab, sessionId: string): Promise<boolean> {
+  let onReady: ((m: unknown) => boolean) | undefined;
+  try {
+    const ready = new Promise<void>((resolve) => {
+      onReady = (m) => {
+        if (isMessage(m) && m.type === 'PROGRESS_READY' && m.sessionId === sessionId) resolve();
+        return false;
+      };
+      browser.runtime.onMessage.addListener(onReady);
+      setTimeout(resolve, 2500);
+    });
+    // Park it near the top-right of the page's window; it stays out of the way and never touches the capture.
+    let left: number | undefined;
+    let top: number | undefined;
+    try {
+      const host = await browser.windows.get(tab.windowId);
+      if (host.left !== undefined && host.width !== undefined)
+        left = Math.max(0, host.left + host.width - PROGRESS_WIDTH - 24);
+      if (host.top !== undefined) top = Math.max(0, host.top + 48);
+    } catch {
+      /* let Chrome pick */
+    }
+    const url = browser.runtime.getURL(`/progress.html?s=${sessionId}&tab=${tab.id}` as never);
+    const size = { url, type: 'popup' as const, width: PROGRESS_WIDTH, height: PROGRESS_HEIGHT };
+    try {
+      await browser.windows.create({ ...size, left, top, focused: true });
+    } catch {
+      // The spot we picked can be off the visible screen (multi-monitor, odd scaling): let Chrome choose.
+      await browser.windows.create({ ...size, focused: true });
+    }
+    await ready;
+    return true;
+  } catch (e) {
+    console.warn('Pagefall: could not open the progress window', e);
+    return false;
+  } finally {
+    if (onReady) browser.runtime.onMessage.removeListener(onReady);
+  }
+}
+
 export function ensureOffscreen(): Promise<void> {
   offscreenReady ??= (async () => {
     const existing = await browser.runtime.getContexts({ contextTypes: ['OFFSCREEN_DOCUMENT'] });
@@ -98,7 +159,9 @@ export async function startCapture(req: StartRequest): Promise<{ ok: boolean; re
   }
 
   const sessionId = crypto.randomUUID();
+  let progressWindow = false;
   try {
+    if (req.mode === 'full') progressWindow = await openProgressWindow(tab, sessionId);
     if (req.mode === 'visible') {
       await captureVisible(tab, sessionId);
     } else {
@@ -106,11 +169,17 @@ export async function startCapture(req: StartRequest): Promise<{ ok: boolean; re
         target: { tabId: req.tabId },
         files: ['/content-scripts/capture.js'],
       });
-      await sendToTab(req.tabId, { type: 'PAGE_START', mode: req.mode, sessionId });
+      await sendToTab(req.tabId, {
+        type: 'PAGE_START',
+        mode: req.mode,
+        sessionId,
+        progressWindow,
+      });
     }
     return { ok: true };
   } catch (e) {
     await deleteFrames(sessionId);
+    if (progressWindow) await report(sessionId, 'error', { error: MESSAGES.failed });
     await flag(tab.id, MESSAGES.failed);
     return { ok: false, reason: e instanceof Error ? e.message : 'failed' };
   }
@@ -239,6 +308,7 @@ export async function finishCapture(
       lastFormat: 'png',
     };
 
+    await report(sessionId, 'building');
     await ensureOffscreen();
     const built = await sendMessage({
       type: 'BUILD_CAPTURE',
@@ -255,6 +325,7 @@ export async function finishCapture(
     const settings = await loadSettings();
     await enforceLimits(settings.keepHistory ? HISTORY_MAX_ITEMS : 1, HISTORY_MAX_BYTES, meta.id);
     await deliver(tab, meta.id);
+    await report(sessionId, 'done');
     return meta.id;
   } finally {
     await deleteFrames(sessionId);
@@ -268,11 +339,14 @@ export async function finishCapture(
 async function deliver(tab: Tab, captureId: string): Promise<void> {
   const settings = await loadSettings();
   if (settings.openEditor) {
+    // Name the window: the progress window may have focus, and "current window" would then be that one.
     await browser.tabs.create({
       url: browser.runtime.getURL(`/editor.html#/capture/${captureId}`),
+      windowId: tab.windowId,
       index: tab.index + 1,
       openerTabId: tab.id,
     });
+    await browser.windows.update(tab.windowId, { focused: true }).catch(() => undefined);
     return;
   }
   const res = await sendMessage({
@@ -328,8 +402,13 @@ export async function handleDone(
 ) {
   const tabId = sender.tab?.id;
   if (tabId === undefined) throw new Error('No tab');
-  const captureId = await finishCapture(await browser.tabs.get(tabId), m.sessionId, m.payload);
-  return { ok: true, captureId };
+  try {
+    const captureId = await finishCapture(await browser.tabs.get(tabId), m.sessionId, m.payload);
+    return { ok: true, captureId };
+  } catch (e) {
+    await report(m.sessionId, 'error', { error: e instanceof Error ? e.message : MESSAGES.failed });
+    throw e;
+  }
 }
 
 export async function handleCancel(
@@ -337,6 +416,7 @@ export async function handleCancel(
   sender: Browser.runtime.MessageSender,
 ) {
   await deleteFrames(m.sessionId);
+  await report(m.sessionId, m.error ? 'error' : 'cancelled', { error: m.error });
   if (m.error) await flag(sender.tab?.id, m.error);
   return { ok: true };
 }

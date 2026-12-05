@@ -33,10 +33,34 @@ export interface DonePayload {
   truncated: boolean;
 }
 
+/** What the capture-progress window shows. */
+export type ProgressPhase = 'scanning' | 'building' | 'done' | 'cancelled' | 'error';
+
+export interface ProgressPayload {
+  sessionId: string;
+  phase: ProgressPhase;
+  /** Frames captured so far, and the current estimate of the total. */
+  done?: number;
+  total?: number;
+  /** The scrolling area in CSS px. */
+  pageWidth?: number;
+  pageHeight?: number;
+  viewportHeight?: number;
+  /** The newest frame (already stored), so the window can draw it into the preview. */
+  frame?: FrameInfo;
+  /** window.innerWidth and the captured part of the viewport, to place `frame` correctly. */
+  viewportWidth?: number;
+  crop?: Crop | null;
+  error?: string;
+}
+
 /** Typed messages between extension contexts. Every message has a matching entry in `Responses`. */
 export type Message =
   | { type: 'CAPTURE_START'; mode: CaptureMode; tabId: number; windowId: number }
-  | { type: 'PAGE_START'; mode: 'full' | 'region'; sessionId: string }
+  | { type: 'PAGE_START'; mode: 'full' | 'region'; sessionId: string; progressWindow?: boolean }
+  | { type: 'PAGE_CANCEL'; sessionId: string }
+  | ({ type: 'CAPTURE_PROGRESS' } & ProgressPayload)
+  | { type: 'PROGRESS_READY'; sessionId: string }
   | { type: 'CAPTURE_FRAME'; sessionId: string; index: number }
   | { type: 'CAPTURE_DONE'; sessionId: string; payload: DonePayload }
   | { type: 'CAPTURE_CANCEL'; sessionId: string; error?: string }
@@ -68,6 +92,9 @@ export interface Responses {
   CAPTURE_FRAME: { ok: true; frame: FrameInfo } | { ok: false; error: string };
   CAPTURE_DONE: { ok: boolean; captureId?: string; error?: string };
   CAPTURE_CANCEL: { ok: boolean };
+  PAGE_CANCEL: { ok: boolean };
+  CAPTURE_PROGRESS: { ok: boolean };
+  PROGRESS_READY: { ok: boolean };
   REGION_COPY: { ok: true; base64: string } | { ok: false; error: string };
   BUILD_CAPTURE: { ok: true; bytes: number };
   EXPORT_DIRECT: { ok: true; url: string; filename: string } | { ok: false; error: string };
@@ -80,7 +107,7 @@ export function sendMessage<T extends Message>(message: T): Promise<Responses[T[
   return browser.runtime.sendMessage(message) as Promise<Responses[T['type']]>;
 }
 
-export function sendToTab<T extends Of<'PAGE_START'>>(
+export function sendToTab<T extends Of<'PAGE_START'> | Of<'PAGE_CANCEL'>>(
   tabId: number,
   message: T,
 ): Promise<Responses[T['type']]> {

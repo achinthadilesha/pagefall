@@ -13,6 +13,7 @@ export const SWATCHES = [
   { name: 'White', token: '--pf-ann-white' },
 ] as const;
 
+/** A design token's current value (tokens are defined on :root; the colour scheme picks the values). */
 export function readToken(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 }

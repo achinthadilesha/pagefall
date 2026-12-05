@@ -1,5 +1,5 @@
 import { browser } from 'wxt/browser';
-import { handlePageStart } from '@/lib/capture/page/controller';
+import { handlePageStart, requestCancel } from '@/lib/capture/page/controller';
 import { isMessage } from '@/lib/messaging';
 
 // Injected on demand with chrome.scripting.executeScript after the user starts a capture
@@ -15,9 +15,15 @@ export default defineContentScript({
     g[flag] = true;
 
     browser.runtime.onMessage.addListener((raw: unknown, _sender, sendResponse) => {
-      if (!isMessage(raw) || raw.type !== 'PAGE_START') return false;
+      if (!isMessage(raw)) return false;
+      if (raw.type === 'PAGE_CANCEL') {
+        requestCancel(raw.sessionId);
+        sendResponse({ ok: true });
+        return false;
+      }
+      if (raw.type !== 'PAGE_START') return false;
       sendResponse({ ok: true });
-      void handlePageStart(raw.mode, raw.sessionId);
+      void handlePageStart(raw.mode, raw.sessionId, raw.progressWindow === true);
       return false;
     });
   },

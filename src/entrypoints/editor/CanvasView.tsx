@@ -14,6 +14,7 @@ import {
 import type { HandleId, Point } from '@/lib/editor/geometry';
 import { layerName } from '@/lib/editor/annotations';
 import { readTheme, readToken } from '@/lib/editor/palette';
+import { useColorScheme } from '@/lib/useColorScheme';
 import { effectKey } from '@/lib/editor/regions';
 import { drawAnnotations } from '@/lib/editor/render';
 import { fontFor } from '@/lib/editor/text';
@@ -349,6 +350,7 @@ export function CanvasView({ meta, view, size, content, editor, onView, onSize }
   );
   const bitmaps = useTileBitmaps(meta.id, wanted);
   const effects = useEffects(meta, doc.annotations);
+  const scheme = useColorScheme();
   const colors = useMemo(
     () => ({
       page: readToken('--pf-raised'),
@@ -357,7 +359,9 @@ export function CanvasView({ meta, view, size, content, editor, onView, onSize }
       white: readToken('--pf-ann-white'),
       theme: readTheme(),
     }),
-    [],
+    // Re-read the tokens when the system switches between light and dark.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [scheme],
   );
   const onScreen = wanted.filter((i) => {
     const t = meta.tiles[i]!;

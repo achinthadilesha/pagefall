@@ -83,6 +83,9 @@ Run on the production build (`pnpm build`, load `.output/chrome-mv3` unpacked) b
 - [ ] Region → Copy: paste into a chat or document.
 - [ ] Turn "Open editor after capture" off: capture saves to Downloads and the toolbar icon shows a check mark.
 - [ ] Clear all captures in Settings: History and Recent are empty.
+- [ ] Full-page capture: the progress window opens beside the page, shows the page filling in, and closes by itself when the editor opens. Try it on a second monitor and with the browser maximised.
+- [ ] Click Cancel, press Esc in the progress window, and close the window mid-capture: the page scroll position and styles are restored each time.
+- [ ] Switch the OS between light and dark: popup, settings, history, editor and progress window all follow.
 - [ ] Keyboard only: every control reachable, focus ring visible, Esc closes dialogs.
 - [ ] DevTools console is empty on popup, editor, settings and history.
 - [ ] No network requests from any extension page (DevTools → Network).

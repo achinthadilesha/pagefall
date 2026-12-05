@@ -7,11 +7,29 @@ import { selectRegion } from './region';
 import { runFullPage } from './fullpage';
 import { afterPaint } from './wait';
 
-export async function handlePageStart(mode: 'full' | 'region', sessionId: string): Promise<void> {
+/** Stops the running full-page capture, when the progress window asks for it. */
+let cancelRunning: ((sessionId: string) => void) | null = null;
+export const requestCancel = (sessionId: string) => cancelRunning?.(sessionId);
+
+export async function handlePageStart(
+  mode: 'full' | 'region',
+  sessionId: string,
+  progressWindow = false,
+): Promise<void> {
   const overlay = createOverlay();
   try {
     if (mode === 'region') await runRegion(sessionId, overlay);
-    else await runFullPage(sessionId, overlay, (i) => grabFrame(sessionId, i));
+    else {
+      await runFullPage(
+        sessionId,
+        overlay,
+        (i) => grabFrame(sessionId, i),
+        progressWindow,
+        (register) => {
+          cancelRunning = register;
+        },
+      );
+    }
   } catch (e) {
     await sendMessage({
       type: 'CAPTURE_CANCEL',
@@ -19,6 +37,7 @@ export async function handlePageStart(mode: 'full' | 'region', sessionId: string
       error: e instanceof Error ? e.message : "Pagefall couldn't capture this page.",
     });
   } finally {
+    cancelRunning = null;
     overlay.destroy();
   }
 }

@@ -35,14 +35,15 @@ button:disabled {
 }
 
 a {
-  color: var(--pf-cobalt);
+  color: var(--pf-link);
 }
 
 a:hover {
-  color: var(--pf-cobalt-hover);
+  color: var(--pf-link-hover);
 }
 
-.pf-dark {
+.pf-dark,
+.pf-editor {
   background: var(--pf-bg);
   color: var(--pf-text);
 }

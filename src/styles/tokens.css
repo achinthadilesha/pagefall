@@ -151,3 +151,71 @@
   --pf-c-card-on-text: var(--pf-text);
   --pf-c-switch-off: var(--pf-selected);
 }
+
+/* ---- Colour scheme: follow the system (light / dark) ----
+   Light is the default above. In dark mode the "light" tokens swap to their dark values, and the editor
+   tokens (normally only under .pf-dark) are defined on :root too. .pf-dark still forces dark on its own. */
+:root {
+  color-scheme: light dark;
+  --pf-link: var(--pf-cobalt);
+  --pf-link-hover: var(--pf-cobalt-hover);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --pf-ink: #e8eaee;
+    --pf-ink-2: #c9ced8;
+    --pf-muted: #9aa1ae;
+    --pf-line: #2a2f39;
+    --pf-line-soft: #252a33;
+    --pf-ground: #0f1115;
+    --pf-fill: #1b1f26;
+    --pf-surface: #14171c;
+    --pf-cobalt-tint: #1b2340;
+    --pf-switch-off: #3a4150;
+    --pf-line-strong: #3a4150;
+    --pf-shadow-card: 0 1px 3px rgba(0, 0, 0, 0.5);
+    --pf-shadow-seg: none;
+    --pf-focus-ring: var(--pf-cobalt-soft);
+    --pf-link: var(--pf-cobalt-soft);
+    --pf-link-hover: var(--pf-text);
+
+    --pf-bg: #0f1115;
+    --pf-chrome: #14171c;
+    --pf-panel: #171a20;
+    --pf-raised: #1b1f26;
+    --pf-selected: #262b34;
+    --pf-selected-cobalt: #1b2340;
+    --pf-text: #e8eaee;
+    --pf-text-2: #c9ced8;
+    --pf-disabled: #6b7280;
+
+    --pf-c-text: var(--pf-text);
+    --pf-c-text-2: var(--pf-text-2);
+    --pf-c-surface: var(--pf-panel);
+    --pf-c-field: var(--pf-bg);
+    --pf-c-track: var(--pf-bg);
+    --pf-c-seg-on: var(--pf-selected);
+    --pf-c-seg-shadow: none;
+    --pf-c-hover: var(--pf-raised);
+    --pf-c-disabled: var(--pf-disabled);
+    --pf-c-card-on-bg: var(--pf-selected-cobalt);
+    --pf-c-card-on-text: var(--pf-text);
+    --pf-c-switch-off: var(--pf-selected);
+    --pf-c-field-line: var(--pf-line);
+  }
+}
+
+/* The editor's surfaces in light mode. (In dark mode they come from the :root block above.) */
+@media not (prefers-color-scheme: dark) {
+  :root {
+    --pf-bg: #e6e9ef;
+    --pf-chrome: #ffffff;
+    --pf-panel: #ffffff;
+    --pf-raised: var(--pf-fill);
+    --pf-selected: #ffffff;
+    --pf-selected-cobalt: var(--pf-cobalt-tint);
+    --pf-text: var(--pf-ink);
+    --pf-text-2: var(--pf-ink-2);
+    --pf-disabled: #9aa1ae;
+  }
+}

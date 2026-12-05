@@ -23,11 +23,7 @@ import styles from './Editor.module.css';
 
 export function App() {
   if (window.location.hash === '#/history') {
-    return (
-      <div className="pf-dark">
-        <History />
-      </div>
-    );
+    return <History />;
   }
   return <CaptureApp />;
 }
@@ -37,7 +33,7 @@ function CaptureApp() {
   const { state, rename } = useCapture(id);
 
   return (
-    <div className={`pf-dark ${styles.root}`}>
+    <div className={`pf-editor ${styles.root}`}>
       {state.status === 'ready' ? (
         <Editor key={state.meta.id} meta={state.meta} onRename={rename} />
       ) : (

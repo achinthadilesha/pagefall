@@ -14,6 +14,15 @@
 | M7 Options, polish, release prep | **Done** (manual QA pending) |
 | M8 Website | **Done** |
 
+## Theme and capture progress window
+
+- **System theme:** every extension page (popup, settings, history, editor, progress window) follows the system's light or dark setting. `src/styles/tokens.css` swaps the "light" tokens for their dark values under `prefers-color-scheme: dark`, and gives the editor a light set of surfaces. The editor was dark-only in the spec; it now has a light look too (`.pf-editor`, with `.pf-dark` still available to force dark). Annotation colours are the same in both. The editor canvas re-reads its colours when the system scheme changes (`useColorScheme`). The in-page capture overlay (region selection, toasts) keeps its own dark ink style so it reads on any website.
+- **Progress window for full-page capture:** the toolbar popup can't stay open while you use the page, so a full-page capture now opens a small separate window (`progress.html`, no new permission). It shows the page filling in with the real frames as they are captured, placeholder lines for what is still to come, a scan band and sweep, "Frame n of N", a percentage bar, then "Stitching the page" and a check mark before it closes itself. Cancel, Esc, or closing the window stops the capture; the page is restored as before. Keeps working for pages of any length (a scrolling strip, capped in memory), honours reduced motion, and shows an error with a Close button if something fails.
+- If the window can't open, the in-page pill is used as before.
+- Fixed on the way: the editor tab was opened in whichever window had focus, which broke once a second window existed; it now opens in the captured page's window and brings that window forward.
+- Visible and region captures are instant and don't open the window.
+- e2e: window opens with live progress and closes itself; Cancel and closing the window both restore the page and open no editor; no progress window for visible capture; popup, settings, history and editor follow light/dark.
+
 ## Final review and fixes
 
 Reviewed export, direct download, settings, history and site against CLAUDE.md and the privacy policy.

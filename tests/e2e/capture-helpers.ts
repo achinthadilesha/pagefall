@@ -172,3 +172,12 @@ export const OVERLAY_COLORS: Array<[number, number, number]> = [
   [0x2b, 0x4e, 0xff], // cobalt: rail fill, badge, selection outline
   [0x2e, 0x33, 0x3d], // pill track
 ];
+
+/** The capture-progress window that a full-page capture opens. */
+export async function progressWindow(context: BrowserContext, timeout = 15_000): Promise<Page> {
+  const find = () => context.pages().find((p) => p.url().includes('progress.html'));
+  await expect.poll(find, { timeout }).toBeTruthy();
+  const page = find()!;
+  await page.waitForLoadState('domcontentloaded');
+  return page;
+}
