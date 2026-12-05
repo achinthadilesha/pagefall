@@ -63,7 +63,7 @@ Reviewed export, direct download, settings, history and site against CLAUDE.md a
 
 ### Owner to-do for the site
 
-- Replace the `href="#"` on the "Add to Chrome" links (marked `data-store`) and `STORE_URL` in `src/lib/constants.ts` once the Web Store URL exists. (The GitHub Pages URL is filled in: https://achinthadilesha.github.io/pagefall.)
+- The "Add to Chrome" links on the site (marked `data-store`) now point at the Web Store listing. `STORE_URL` in `src/lib/constants.ts` is still the placeholder. (The GitHub Pages URL is filled in: https://achinthadilesha.github.io/pagefall.)
 - Read the privacy wording about local history (carried over from the policy draft).
 - Read `terms.html` (drafted, not lawyer-reviewed).
 
