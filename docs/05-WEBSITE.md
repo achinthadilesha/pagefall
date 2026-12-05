@@ -24,4 +24,4 @@ site/
 ## Web Store listing needs
 - Privacy policy URL → `https://<user>.github.io/<repo>/privacy.html`
 - Homepage URL → `https://<user>.github.io/<repo>/`
-- Support email → achintha.dilesha@gmail.com
+- Support email → apps@dilesha.com
