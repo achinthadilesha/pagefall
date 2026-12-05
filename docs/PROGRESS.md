@@ -14,6 +14,17 @@
 | M7 Options, polish, release prep | **Done** (manual QA pending) |
 | M8 Website | **Done** |
 
+## PR review fixes
+
+From the review of PR #1:
+
+- **Thumbnails could show redacted content.** The stored thumbnail was only ever drawn at capture time. It is now dropped as soon as a blur is saved and redrawn with the effects applied (`src/lib/export/thumbnail.ts`); the minimap follows. e2e checks the stored thumbnail shows the redaction.
+- **Region Copy lost its frame** when the clipboard write failed, breaking the editor fallback. The frame is now kept until the page confirms the copy.
+- **Keys in the export dialog reached the editor** (Delete, arrows, undo). The editor ignores keys while the dialog is open.
+- **Two captures at once on one tab** (double shortcut press) interleaved. One capture per tab now; a second start is refused (`busy`).
+- Smaller: a failed export compose is retried instead of cached; settings saves run in order; a hidden tab no longer freezes the scroll loop or Cancel; the offscreen document is re-checked on every use; badge colours are noted as the one place tokens can't be used.
+- **Known limitation, not changed:** overlapping blur regions. The export applies them one after another on already-processed pixels, while the editor preview applies each to the original. Single regions match exactly; an overlap of two different effects can differ slightly.
+
 ## Theme and capture progress window
 
 - **System theme:** every extension page (popup, settings, history, editor, progress window) follows the system's light or dark setting. `src/styles/tokens.css` swaps the "light" tokens for their dark values under `prefers-color-scheme: dark`, and gives the editor a light set of surfaces. The editor was dark-only in the spec; it now has a light look too (`.pf-editor`, with `.pf-dark` still available to force dark). Annotation colours are the same in both. The editor canvas re-reads its colours when the system scheme changes (`useColorScheme`). The in-page capture overlay (region selection, toasts) keeps its own dark ink style so it reads on any website.

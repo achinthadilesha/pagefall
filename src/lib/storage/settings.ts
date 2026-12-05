@@ -78,8 +78,15 @@ export async function loadSettings(): Promise<Settings> {
   return normalizeSettings(got[KEY]);
 }
 
-export async function saveSettings(patch: Partial<Settings>): Promise<Settings> {
-  const next = normalizeSettings({ ...(await loadSettings()), ...patch });
-  await browser.storage.local.set({ [KEY]: next });
-  return next;
+/** Saves run one after another, so quick successive changes each build on the one before. */
+let saving: Promise<unknown> = Promise.resolve();
+
+export function saveSettings(patch: Partial<Settings>): Promise<Settings> {
+  const run = saving.then(async () => {
+    const next = normalizeSettings({ ...(await loadSettings()), ...patch });
+    await browser.storage.local.set({ [KEY]: next });
+    return next;
+  });
+  saving = run.catch(() => undefined);
+  return run;
 }

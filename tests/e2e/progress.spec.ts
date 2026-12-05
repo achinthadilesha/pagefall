@@ -100,3 +100,21 @@ test('region and visible captures open no progress window', async ({ context }) 
   await nextEditor(context);
   expect(context.pages().filter((p) => p.url().includes('progress.html'))).toHaveLength(0);
 });
+
+test('a second capture on a busy tab is refused', async ({ context }) => {
+  const page = await context.newPage();
+  await page.goto(`${FIXTURES}/tall.html`);
+  await page.bringToFront();
+  void startCapture(context, 'full');
+  const win = await progressWindow(context);
+  await expect(win.getByText(/^Frame \d+ of \d+$/)).toBeVisible({ timeout: 15_000 });
+  expect(await startCapture(context, 'full')).toMatchObject({ ok: false, reason: 'busy' });
+  await win.getByRole('button', { name: /^Cancel/ }).click();
+  await expect.poll(() => win.isClosed(), { timeout: 20_000 }).toBe(true);
+  // Once cancelled the tab is free again.
+  await expect
+    .poll(async () => ((await startCapture(context, 'visible')) as { ok: boolean }).ok, {
+      timeout: 10_000,
+    })
+    .toBe(true);
+});

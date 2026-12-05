@@ -71,10 +71,12 @@ function Form({ onClose, meta, doc, settings, theme, onSaved, onError }: Props) 
   const composed = useRef<{ key: string; promise: Promise<Composed> }>(undefined);
   const getComposed = () => {
     if (composed.current?.key !== composedKey) {
-      composed.current = {
-        key: composedKey,
-        promise: composeCapture(meta, doc, { pxPerCss, includeAnnotations: include, theme }),
-      };
+      const promise = composeCapture(meta, doc, { pxPerCss, includeAnnotations: include, theme });
+      composed.current = { key: composedKey, promise };
+      // A failed attempt must not stick: the next try composes again.
+      promise.catch(() => {
+        if (composed.current?.promise === promise) composed.current = undefined;
+      });
     }
     return composed.current.promise;
   };

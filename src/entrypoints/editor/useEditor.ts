@@ -7,6 +7,7 @@ import { moveBy } from '@/lib/editor/geometry';
 import * as H from '@/lib/editor/history';
 import { loadStyles, saveStyles } from '@/lib/editor/palette';
 import type { Annotation, AnnotationKind, Rect, ToolId } from '@/lib/editor/types';
+import { renderThumbnail } from '@/lib/export/thumbnail';
 import { updateCapture } from '@/lib/storage/captures';
 import type { CaptureMeta } from '@/lib/storage/captures';
 
@@ -43,32 +44,53 @@ export function useEditor(meta: CaptureMeta) {
   );
 
   // ---- persistence: save a moment after the last change, and when the tab closes ----
+  const [thumb, setThumb] = useState<Blob | null>(meta.thumb ?? null);
   const latest = useRef(doc);
   const saved = useRef(doc);
+  /**
+   * Store the edit. While blur is in the document the old thumbnail (which shows the original pixels) is
+   * dropped straight away, and a fresh one with the effects applied replaces it as soon as it is drawn.
+   */
+  const persist = useCallback(
+    (d: Doc) => {
+      const hasBlur = d.annotations.some((a) => a.kind === 'blur' && !a.hidden);
+      void updateCapture(meta.id, {
+        annotations: d.annotations,
+        crop: d.crop,
+        ...(hasBlur ? { thumb: null } : {}),
+      })
+        .then(() => renderThumbnail(meta, d))
+        .then(async (blob) => {
+          // Skip it if a newer edit has already been saved.
+          if (saved.current !== d) return;
+          await updateCapture(meta.id, { thumb: blob });
+          setThumb(blob);
+        })
+        .catch(() => undefined);
+    },
+    [meta],
+  );
   useEffect(() => {
     latest.current = doc;
     if (hist.gesture !== null || doc === saved.current) return;
     const t = setTimeout(() => {
       saved.current = doc;
-      void updateCapture(meta.id, { annotations: doc.annotations, crop: doc.crop });
+      persist(doc);
     }, SAVE_DELAY_MS);
     return () => clearTimeout(t);
-  }, [doc, hist.gesture, meta.id]);
+  }, [doc, hist.gesture, persist]);
   useEffect(() => {
     const flush = () => {
       if (latest.current === saved.current) return;
       saved.current = latest.current;
-      void updateCapture(meta.id, {
-        annotations: latest.current.annotations,
-        crop: latest.current.crop,
-      });
+      persist(latest.current);
     };
     window.addEventListener('pagehide', flush);
     return () => {
       window.removeEventListener('pagehide', flush);
       flush();
     };
-  }, [meta.id]);
+  }, [persist]);
 
   // ---- remembered styles ----
   useEffect(() => saveStyles(styles), [styles]);
@@ -193,6 +215,7 @@ export function useEditor(meta: CaptureMeta) {
   );
 
   return {
+    thumb,
     doc,
     selected,
     selectedId,

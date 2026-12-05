@@ -164,6 +164,7 @@ export async function runFullPage(
       scroller.scrollTop = top;
       await afterPaint(SETTLE_MS);
       await waitForVisibleImages();
+      if (cancelled) break;
       const actualTop = scroller.scrollTop;
 
       // Pinned elements stay in the first frame only, so a header shows once, at the top.

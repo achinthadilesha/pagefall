@@ -66,6 +66,8 @@ async function runRegion(sessionId: string, overlay: Overlay): Promise<void> {
     const copied = await copyRegion(sessionId, frame, viewportWidth, choice.rect);
     if (copied) {
       await showToast(overlay, 'Copied to clipboard');
+      // Done with the frame: this also frees the tab for the next capture.
+      await sendMessage({ type: 'CAPTURE_CANCEL', sessionId }).catch(() => undefined);
       return;
     }
   }

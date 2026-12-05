@@ -370,3 +370,55 @@ test('no console errors while exporting', async ({ context, extensionId }) => {
   expect(errors).toEqual([]);
   expect((await stored(page)).annotations).toHaveLength(2);
 });
+
+test('the stored thumbnail never shows what was redacted', async ({ context, extensionId }) => {
+  const page = await openSeeded(context, extensionId, {
+    width: 800,
+    height: 900,
+    pattern: 'bands',
+  });
+  await page.keyboard.press('b');
+  await page.getByRole('radio', { name: 'Redact' }).click();
+  await dragImage(page, [0, 0], [800, 300]);
+  await expect(layers(page)).toHaveCount(1);
+  await page.waitForTimeout(1500);
+  const px = await page.evaluate(async (id) => {
+    const db = await new Promise<IDBDatabase>((res, rej) => {
+      const r = indexedDB.open('pagefall');
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    });
+    const rec = await new Promise<{ thumb: Blob | null }>((res, rej) => {
+      const r = db.transaction('captures').objectStore('captures').get(id);
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    });
+    db.close();
+    if (!rec.thumb) return null;
+    const bmp = await createImageBitmap(rec.thumb);
+    const c = new OffscreenCanvas(bmp.width, bmp.height);
+    const ctx = c.getContext('2d')!;
+    ctx.drawImage(bmp, 0, 0);
+    // Top rows of the thumbnail sit inside the redaction.
+    const d = ctx.getImageData(10, 10, 1, 1).data;
+    return [d[0]!, d[1]!, d[2]!];
+  }, page.captureId);
+  expect(px).not.toBeNull();
+  // Redact colour (21, 23, 28), allowing for JPEG.
+  for (const [i, v] of [21, 23, 28].entries()) expect(Math.abs(px![i]! - v)).toBeLessThan(12);
+});
+
+test('keys pressed in the export dialog do not edit the picture behind it', async ({
+  context,
+  extensionId,
+}) => {
+  const page = await openSeeded(context, extensionId, SIZE);
+  await prepare(page);
+  await expect(layers(page)).toHaveCount(2);
+  await openDialog(page);
+  await page.getByRole('radio', { name: 'PNG' }).focus();
+  await page.keyboard.press('Delete');
+  await page.keyboard.press('Control+z');
+  await page.keyboard.press('Escape');
+  await expect(layers(page)).toHaveCount(2);
+});

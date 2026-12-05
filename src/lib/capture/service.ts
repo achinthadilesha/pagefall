@@ -37,6 +37,7 @@ export const MESSAGES = {
 export async function flag(tabId: number | undefined, title: string): Promise<void> {
   const target = tabId === undefined ? {} : { tabId };
   await browser.action.setBadgeText({ text: '!', ...target });
+  // The badge API takes a colour value, not a CSS variable: this is --pf-cobalt in tokens.css.
   await browser.action.setBadgeBackgroundColor({ color: '#2B4EFF', ...target });
   await browser.action.setTitle({ title, ...target });
   setTimeout(() => {
@@ -47,12 +48,13 @@ export async function flag(tabId: number | undefined, title: string): Promise<vo
 
 // ---- Offscreen document ----
 
-let offscreenReady: Promise<void> | undefined;
+let offscreenCreating: Promise<void> | undefined;
 
 /** A check mark and a tooltip on the toolbar icon, for a few seconds. */
 async function confirmSaved(tabId: number | undefined, title: string): Promise<void> {
   const target = tabId === undefined ? {} : { tabId };
   await browser.action.setBadgeText({ text: '✓', ...target });
+  // --pf-ann-green in tokens.css (see the note on the badge above).
   await browser.action.setBadgeBackgroundColor({ color: '#12B76A', ...target });
   await browser.action.setTitle({ title, ...target });
   setTimeout(() => {
@@ -122,24 +124,32 @@ async function openProgressWindow(tab: Tab, sessionId: string): Promise<boolean>
   }
 }
 
-export function ensureOffscreen(): Promise<void> {
-  offscreenReady ??= (async () => {
-    const existing = await browser.runtime.getContexts({ contextTypes: ['OFFSCREEN_DOCUMENT'] });
-    if (existing.length > 0) return;
-    await browser.offscreen.createDocument({
+/** Make sure the offscreen document exists. Checked on every call: Chrome can close it while we stay alive. */
+export async function ensureOffscreen(): Promise<void> {
+  const existing = await browser.runtime.getContexts({ contextTypes: ['OFFSCREEN_DOCUMENT'] });
+  if (existing.length > 0) return;
+  offscreenCreating ??= browser.offscreen
+    .createDocument({
       url: '/offscreen.html',
       reasons: ['BLOBS'],
       justification:
         'Stitch captured frames into tiles, encode exports and create blob URLs for downloads.',
+    })
+    .finally(() => {
+      offscreenCreating = undefined;
     });
-  })().catch((e: unknown) => {
-    offscreenReady = undefined;
-    throw e;
-  });
-  return offscreenReady;
+  await offscreenCreating;
 }
 
 // ---- Starting a capture ----
+
+/** One capture at a time per tab. A lock older than this is treated as left over from a crash. */
+const LOCK_MAX_MS = 10 * 60_000;
+const running = new Map<number, { sessionId: string; at: number }>();
+
+function release(tabId: number | undefined, sessionId: string) {
+  if (tabId !== undefined && running.get(tabId)?.sessionId === sessionId) running.delete(tabId);
+}
 
 export async function startCapture(req: StartRequest): Promise<{ ok: boolean; reason?: string }> {
   let tab: Tab;
@@ -158,7 +168,10 @@ export async function startCapture(req: StartRequest): Promise<{ ok: boolean; re
     return { ok: false, reason: 'file-access' };
   }
 
+  const busy = running.get(req.tabId);
+  if (busy && Date.now() - busy.at < LOCK_MAX_MS) return { ok: false, reason: 'busy' };
   const sessionId = crypto.randomUUID();
+  running.set(req.tabId, { sessionId, at: Date.now() });
   let progressWindow = false;
   try {
     if (req.mode === 'full') progressWindow = await openProgressWindow(tab, sessionId);
@@ -178,10 +191,14 @@ export async function startCapture(req: StartRequest): Promise<{ ok: boolean; re
     }
     return { ok: true };
   } catch (e) {
+    release(req.tabId, sessionId);
     await deleteFrames(sessionId);
     if (progressWindow) await report(sessionId, 'error', { error: MESSAGES.failed });
     await flag(tab.id, MESSAGES.failed);
     return { ok: false, reason: e instanceof Error ? e.message : 'failed' };
+  } finally {
+    // The page-driven modes carry on after this returns; they release in handleDone / handleCancel.
+    if (req.mode === 'visible') release(req.tabId, sessionId);
   }
 }
 
@@ -258,7 +275,7 @@ export async function handleRegionCopy(m: Extract<Message, { type: 'REGION_COPY'
   canvas.getContext('2d')!.drawImage(bmp, 0, 0);
   bmp.close();
   const png = await canvas.convertToBlob({ type: 'image/png' });
-  await deleteFrames(m.sessionId);
+  // The frame stays until the page confirms the copy: if clipboard access fails it is used for the editor instead.
   return { ok: true as const, base64: bytesToBase64(new Uint8Array(await png.arrayBuffer())) };
 }
 
@@ -408,6 +425,8 @@ export async function handleDone(
   } catch (e) {
     await report(m.sessionId, 'error', { error: e instanceof Error ? e.message : MESSAGES.failed });
     throw e;
+  } finally {
+    release(tabId, m.sessionId);
   }
 }
 
@@ -415,6 +434,7 @@ export async function handleCancel(
   m: Extract<Message, { type: 'CAPTURE_CANCEL' }>,
   sender: Browser.runtime.MessageSender,
 ) {
+  release(sender.tab?.id, m.sessionId);
   await deleteFrames(m.sessionId);
   await report(m.sessionId, m.error ? 'error' : 'cancelled', { error: m.error });
   if (m.error) await flag(sender.tab?.id, m.error);

@@ -88,7 +88,7 @@ function Editor({ meta, onRename }: { meta: CaptureMeta; onRename: (title: strin
   const [size, setSize] = useState<Size>({ w: 0, h: 0 });
   // null until the user zooms or pans: the page then simply stays fitted to the canvas.
   const [userView, setUserView] = useState<View | null>(null);
-  const thumbUrl = useThumbUrl(meta.thumb);
+  const thumbUrl = useThumbUrl(editor.thumb);
   const content = useMemo<Size>(
     () => ({ w: meta.width / meta.scale, h: meta.height / meta.scale }),
     [meta.width, meta.height, meta.scale],
@@ -117,6 +117,7 @@ function Editor({ meta, onRename }: { meta: CaptureMeta; onRename: (title: strin
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (exportOpen) return; // the dialog owns the keyboard while it is open
       const t = e.target;
       if (
         t instanceof HTMLElement &&
@@ -174,7 +175,7 @@ function Editor({ meta, onRename }: { meta: CaptureMeta; onRename: (title: strin
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [fit, zoomTo, editor, meta.scale, copy]);
+  }, [fit, zoomTo, editor, meta.scale, copy, exportOpen]);
 
   return (
     <div className={styles.app}>

@@ -4,8 +4,8 @@ import { getFrame, putTile } from '../storage/captures';
 import type { TileInfo } from '../storage/captures';
 import { TILE_HEIGHT_PX } from '../constants';
 
-const THUMB_WIDTH = 240;
-const THUMB_MAX_HEIGHT = 300;
+export const THUMB_WIDTH = 240;
+export const THUMB_MAX_HEIGHT = 300;
 
 export interface BuildInput {
   captureId: string;
@@ -85,13 +85,13 @@ export async function buildCaptureTiles(input: BuildInput): Promise<BuildResult>
   return { tiles: spans, thumb, bytes };
 }
 
-/** Top of the page, scaled down. The editor replaces it with a blur-applied version when you edit. */
+/** Top of the page, scaled down. The editor replaces it with a blur-applied version as soon as you edit. */
 async function makeThumbnail(top: OffscreenCanvas, fullWidth: number): Promise<Blob> {
   const scale = THUMB_WIDTH / fullWidth;
   const srcH = Math.min(top.height, Math.round(THUMB_MAX_HEIGHT / scale));
   const out = new OffscreenCanvas(THUMB_WIDTH, Math.max(1, Math.round(srcH * scale)));
   const ctx = out.getContext('2d')!;
-  ctx.fillStyle = '#fff';
+  ctx.fillStyle = 'white';
   ctx.fillRect(0, 0, out.width, out.height);
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(top, 0, 0, fullWidth, srcH, 0, 0, out.width, out.height);
