@@ -1,0 +1,45 @@
+.dialog {
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 32px);
+  padding: 0;
+  border: 1px solid var(--pf-line);
+  border-radius: var(--pf-r-xl);
+  background: var(--pf-c-surface);
+  color: var(--pf-c-text);
+  box-shadow: var(--pf-shadow-pop);
+}
+.dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+.dialog::backdrop {
+  background: var(--pf-scrim);
+}
+.head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--pf-s-5) var(--pf-s-5) 0;
+}
+.title {
+  margin: 0;
+  font-size: var(--pf-text-xl);
+  font-weight: var(--pf-weight-semibold);
+}
+.body {
+  flex: 1;
+  overflow: auto;
+  padding: var(--pf-s-4) var(--pf-s-5);
+}
+.foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: var(--pf-s-4) var(--pf-s-5);
+  border-top: 1px solid var(--pf-line);
+}
+.note {
+  flex: 1;
+  font-size: var(--pf-text-sm);
+  color: var(--pf-muted);
+}

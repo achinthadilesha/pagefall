@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="Pagefall">
+  <rect width="128" height="128" rx="36" fill="#2B4EFF"/>
+  <g transform="translate(25.6 25.6) scale(3.2)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M6 3h9l3 3v6"/><path d="M6 3v12"/><path d="M9 8h6M9 11h4"/><path d="M12 15v6M9 18l3 3 3-3"/>
+  </g>
+</svg>

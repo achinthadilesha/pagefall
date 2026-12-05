@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Northwind — Pricing</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font:
+          16px/1.5 system-ui,
+          sans-serif;
+        color: #1b1f2a;
+        background: #f6f7fb;
+      }
+      header {
+        position: sticky;
+        top: 0;
+        display: flex;
+        align-items: center;
+        gap: 24px;
+        padding: 16px 48px;
+        background: #fff;
+        border-bottom: 1px solid #e3e6ee;
+      }
+      header b {
+        font-size: 20px;
+        color: #2b4eff;
+      }
+      header nav {
+        display: flex;
+        gap: 20px;
+        color: #5b6376;
+      }
+      header .me {
+        margin-left: auto;
+        color: #5b6376;
+        font-size: 14px;
+      }
+      main {
+        max-width: 1080px;
+        margin: 0 auto;
+        padding: 48px 24px;
+      }
+      h1 {
+        margin: 0 0 8px;
+        font-size: 40px;
+      }
+      .lead {
+        margin: 0 0 32px;
+        color: #5b6376;
+        max-width: 560px;
+      }
+      .plans {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 20px;
+      }
+      .plan {
+        padding: 24px;
+        background: #fff;
+        border: 1px solid #e3e6ee;
+        border-radius: 12px;
+      }
+      .plan h2 {
+        margin: 0;
+        font-size: 18px;
+      }
+      .plan .price {
+        margin: 12px 0;
+        font-size: 36px;
+        font-weight: 700;
+      }
+      .plan ul {
+        margin: 0;
+        padding-left: 18px;
+        color: #5b6376;
+      }
+      .plan.hot {
+        border-color: #2b4eff;
+        box-shadow: 0 8px 24px rgba(43, 78, 255, 0.15);
+      }
+      section {
+        margin-top: 48px;
+        padding: 24px;
+        background: #fff;
+        border: 1px solid #e3e6ee;
+        border-radius: 12px;
+      }
+      section h2 {
+        margin-top: 0;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      th,
+      td {
+        padding: 12px 8px;
+        text-align: left;
+        border-bottom: 1px solid #eef0f6;
+      }
+      th {
+        color: #5b6376;
+        font-weight: 600;
+        font-size: 13px;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+      }
+      .filler {
+        height: 1500px;
+        margin-top: 48px;
+        border-radius: 12px;
+        background: repeating-linear-gradient(
+          135deg,
+          #eaeefc,
+          #eaeefc 24px,
+          #f6f7fb 24px,
+          #f6f7fb 48px
+        );
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <b>Northwind</b>
+      <nav><span>Product</span><span>Pricing</span><span>Docs</span><span>Customers</span></nav>
+      <span class="me" id="email">maya.fernando@northwind.dev</span>
+    </header>
+    <main>
+      <h1>Simple, honest pricing</h1>
+      <p class="lead">
+        Pick a plan that fits your team today and change it any time. Every plan includes unlimited
+        projects.
+      </p>
+      <div class="plans">
+        <div class="plan">
+          <h2>Starter</h2>
+          <div class="price">$0</div>
+          <ul>
+            <li>3 projects</li>
+            <li>Community support</li>
+            <li>7-day history</li>
+          </ul>
+        </div>
+        <div class="plan hot">
+          <h2>Team</h2>
+          <div class="price">$12</div>
+          <ul>
+            <li>Unlimited projects</li>
+            <li>Priority support</li>
+            <li>1-year history</li>
+          </ul>
+        </div>
+        <div class="plan">
+          <h2>Scale</h2>
+          <div class="price">$48</div>
+          <ul>
+            <li>SSO and audit log</li>
+            <li>Dedicated manager</li>
+            <li>Unlimited history</li>
+          </ul>
+        </div>
+      </div>
+      <section>
+        <h2>Billing details</h2>
+        <table>
+          <tr>
+            <th>Invoice</th>
+            <th>Card</th>
+            <th>Amount</th>
+          </tr>
+          <tr>
+            <td>INV-2041</td>
+            <td id="card">Visa ending 4242 · 4111 1111 1111 4242</td>
+            <td>$12.00</td>
+          </tr>
+          <tr>
+            <td>INV-2040</td>
+            <td>Visa ending 4242</td>
+            <td>$12.00</td>
+          </tr>
+          <tr>
+            <td>INV-2039</td>
+            <td>Visa ending 4242</td>
+            <td>$12.00</td>
+          </tr>
+        </table>
+      </section>
+      <div class="filler"></div>
+    </main>
+  </body>
+</html>

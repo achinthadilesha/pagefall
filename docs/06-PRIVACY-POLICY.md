@@ -8,7 +8,7 @@
 > - The extension makes no network requests, so nothing about you is collected.
 
 ## Who we are
-Pagefall is built and operated by [YOUR LEGAL NAME], an independent developer based in Sri Lanka ("we", "us"). For anything in this policy, contact achintha.dilesha@gmail.com.
+Pagefall is built and operated by Achintha Dilesha, an independent developer based in Sri Lanka ("we", "us"). For anything in this policy, contact achintha.dilesha@gmail.com.
 
 ## Your screenshots
 When you capture a page, Pagefall reads the pixels of the current tab using Chrome's capture API, stitches them together and opens the result in the editor. All capturing, editing, blurring and exporting happens locally in your browser.
@@ -20,7 +20,7 @@ Blur, pixelate and redact are applied to the exported pixels. Pagefall does not 
 ## Information stored on your device
 Pagefall keeps a small amount of data in your browser's local extension storage so it works the way you left it:
 - Your settings (default format, quality, shortcuts, editor preferences).
-- Recent captures and their thumbnails, so you can reopen them. You can turn this off or clear it in Settings.
+- Recent captures and their thumbnails, so you can reopen and keep editing them. To make that possible, a recent capture is stored as it was taken, before any blur or redaction you added; blur and redaction are applied only to files you export, and thumbnails show them applied. In Settings you can clear all stored captures, or turn history off, which keeps only your latest capture so it can still be edited.
 
 This data stays on your device. Uninstalling Pagefall deletes it.
 

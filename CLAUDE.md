@@ -26,4 +26,4 @@ WXT · TypeScript strict · React 19 · Konva/react-konva · pdf-lib · idb · l
 - Keep copy as written in the spec (short, verb-first, no exclamation marks).
 
 ## Placeholders to leave visible until the owner fills them
-`[YOUR LEGAL NAME]`, Web Store URL, GitHub Pages URL.
+Web Store URL, GitHub Pages URL. (The legal name is set: Achintha Dilesha.)

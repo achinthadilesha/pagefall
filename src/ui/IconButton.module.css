@@ -1,0 +1,31 @@
+.btn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: transparent;
+  color: var(--pf-c-text-2);
+  border-radius: var(--pf-r-md);
+  transition: background var(--pf-dur-fast) var(--pf-ease);
+}
+.md {
+  width: var(--pf-icon-btn);
+  height: var(--pf-icon-btn);
+  border-radius: 8px;
+}
+.tool {
+  width: var(--pf-tool-btn);
+  height: var(--pf-tool-btn);
+}
+.btn:hover:not(:disabled) {
+  background: var(--pf-c-hover);
+}
+.btn:disabled {
+  color: var(--pf-c-disabled);
+}
+.active,
+.active:hover:not(:disabled) {
+  background: var(--pf-cobalt);
+  color: var(--pf-surface);
+}
