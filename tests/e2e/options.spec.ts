@@ -89,3 +89,21 @@ test('history lists captures, opens one and deletes one', async ({ context, exte
   await page.getByRole('button', { name: /^Delete/ }).click();
   await expect(page.getByText('No saved captures.')).toBeVisible();
 });
+
+test('turning history off keeps only the latest capture', async ({ context, extensionId }) => {
+  await openSeeded(context, extensionId, { width: 800, height: 900 });
+  const latest = await openSeeded(context, extensionId, { width: 600, height: 500 });
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extensionId}/options.html`);
+  await expect(page.getByTestId('usage')).toContainText('2 captures');
+
+  await page.getByRole('switch', { name: /Keep recent captures/ }).click();
+  await expect(page.getByRole('dialog', { name: 'Turn off history?' })).toBeVisible();
+  await expect(page.getByRole('dialog')).toContainText('Your latest capture stays');
+  await page.getByRole('button', { name: 'Turn off' }).click();
+
+  await expect(page.getByTestId('usage')).toContainText('1 capture');
+  await expect.poll(() => settingsOf(page)).toMatchObject({ keepHistory: false });
+  await latest.reload();
+  await expect(latest.getByTestId('canvas')).toBeVisible();
+});

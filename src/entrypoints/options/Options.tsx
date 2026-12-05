@@ -5,7 +5,12 @@ import { defaultBaseName } from '@/lib/export/export';
 import { EXTENSIONS } from '@/lib/export/filename';
 import { formatBytes } from '@/lib/format';
 import { openTab, SHORTCUTS_URL } from '@/lib/nav';
-import { clearCaptures, resetToolStyles, storageUsage } from '@/lib/storage/housekeeping';
+import {
+  clearCaptures,
+  resetToolStyles,
+  storageUsage,
+  trimToLatest,
+} from '@/lib/storage/housekeeping';
 import type { CaptureMode, ExportFormat, PdfLayout } from '@/lib/storage/settings';
 import { useSettings } from '@/lib/storage/useSettings';
 import { Button, Checkbox, Dialog, Logo, Segmented, Slider, Switch, TextField } from '@/ui';
@@ -51,13 +56,18 @@ export function Options() {
     createdAt: EXAMPLE_TIME,
   })}.${EXTENSIONS[settings.format]}`;
 
-  async function deleteAll(thenTurnOff: boolean) {
+  async function deleteAll() {
     await clearCaptures();
-    if (thenTurnOff) update({ keepHistory: false });
     setConfirm(null);
-    setStatus(
-      thenTurnOff ? 'History is off. Saved captures were deleted.' : 'Saved captures deleted.',
-    );
+    setStatus('Saved captures deleted.');
+    refresh();
+  }
+
+  async function turnHistoryOff() {
+    await trimToLatest();
+    update({ keepHistory: false });
+    setConfirm(null);
+    setStatus('History is off. Only your latest capture is kept.');
     refresh();
   }
 
@@ -286,15 +296,18 @@ export function Options() {
             <Button variant="ghost" onClick={() => setConfirm(null)}>
               Cancel
             </Button>
-            <Button variant="primary" onClick={() => void deleteAll(confirm === 'off')}>
-              {confirm === 'off' ? 'Delete and turn off' : 'Delete all'}
+            <Button
+              variant="primary"
+              onClick={() => void (confirm === 'off' ? turnHistoryOff() : deleteAll())}
+            >
+              {confirm === 'off' ? 'Turn off' : 'Delete all'}
             </Button>
           </>
         }
       >
         <p className={styles.help}>
           {confirm === 'off'
-            ? `This deletes ${usage?.count ?? 0} saved captures and their edits from this browser. It can't be undone.`
+            ? `This deletes ${(usage?.count ?? 1) - 1} older ${(usage?.count ?? 0) === 2 ? 'capture' : 'captures'} and their edits from this browser. Your latest capture stays. It can't be undone.`
             : "This removes every saved capture and its edits from this browser. It can't be undone."}
         </p>
       </Dialog>

@@ -14,6 +14,24 @@
 | M7 Options, polish, release prep | **Done** (manual QA pending) |
 | M8 Website | **Done** |
 
+## Final review and fixes
+
+Reviewed export, direct download, settings, history and site against CLAUDE.md and the privacy policy.
+
+- **Fixed:** turning history off in Settings deleted every capture, including the newest, although the page said the latest is kept and the capture service already behaves that way. It now keeps the latest (so an open editor tab keeps working), and the policy sentence (`docs/06-PRIVACY-POLICY.md`, `site/privacy.html`) says so. e2e added.
+- **Fixed:** the side panel showed the selected annotation's controls whichever tool was active; it now follows the active tool.
+- **Fixed:** an e2e race around the editor tab opening, and a first-key-press race in one shortcut test.
+- **Fixed:** PDFs were saved with compressed object streams, so their structure could not be checked; they are now saved without, and tests assert no fonts, annotations, layers, attachments or scripts.
+- **Docs:** `docs/03-ARCHITECTURE.md` records where the build differs from the plan (export in the editor page, content-script scroll loop, blur on output pixels).
+- **Checks at the end:** typecheck, lint (+ token check), 212 unit tests, production build with manifest check, 68 e2e tests passing (1 skipped: store-asset generator, which runs only with `STORE_ASSETS=1`).
+
+### Still open
+
+- Run the manual QA checklist in `docs/07-STORE-LISTING.md` on a real browser (infinite scroll, 4K at 150%, slow lazy images, real sticky/cookie-banner sites).
+- Fill in `[YOUR LEGAL NAME]`, the Pages URL and the Web Store URL; write `terms.html`; enable GitHub Pages ("GitHub Actions" source).
+- Pen strokes are not simplified (long freehand strokes make larger saved annotation data).
+- The blob URL for a direct download is revoked by a timer in the service worker; if the worker is stopped first, it is released when the offscreen document closes.
+
 ## M8 — what's done
 
 - `site/` (static, no JavaScript, no cookies, no analytics): `index.html` (nav, hero with HTML/CSS visual, three steps, six features, dark blur/redact before-after, "Free. Every feature." band, four-question FAQ in `<details>`, final CTA, footer), `privacy.html` (generated from `docs/06-PRIVACY-POLICY.md`, including the local-history sentence), `terms.html` ("Coming soon" placeholder).

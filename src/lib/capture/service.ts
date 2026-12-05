@@ -50,7 +50,7 @@ export async function flag(tabId: number | undefined, title: string): Promise<vo
 let offscreenReady: Promise<void> | undefined;
 
 /** A check mark and a tooltip on the toolbar icon, for a few seconds. */
-async function confirm(tabId: number | undefined, title: string): Promise<void> {
+async function confirmSaved(tabId: number | undefined, title: string): Promise<void> {
   const target = tabId === undefined ? {} : { tabId };
   await browser.action.setBadgeText({ text: '✓', ...target });
   await browser.action.setBadgeBackgroundColor({ color: '#12B76A', ...target });
@@ -300,7 +300,7 @@ async function deliver(tab: Tab, captureId: string): Promise<void> {
       conflictAction: 'uniquify',
     });
     await updateCapture(captureId, { lastFormat: settings.format });
-    await confirm(tab.id, `Saved ${res.filename}`);
+    await confirmSaved(tab.id, `Saved ${res.filename}`);
   } catch {
     await flag(tab.id, "Pagefall couldn't save the file.");
   } finally {

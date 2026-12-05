@@ -91,7 +91,9 @@ SW: `chrome.tabs.captureVisibleTab(windowId, { format: 'png' })` → dataURL →
 - History: command pattern, ≥100 steps; coalesce drag moves.
 - Crop: non-destructive (stored as `crop` rect), applied at export.
 
-## Export (offscreen document)
+## Export
+> **As built (differs from the plan below):** export is composed in the **editor page** (`src/lib/export/compose.ts`), which has the DOM, fonts and the live annotations; only the direct-download path (editor switched off) runs the same code in the offscreen document via `EXPORT_DIRECT`, because the downloads API isn't available there and the service worker hands the offscreen blob URL to `chrome.downloads.download`. Full-page capture is driven by the content script (scroll loop) with frames stored in IndexedDB, rather than frame-by-frame messages. Blur is applied to the *output* pixels (outward-rounded rectangles, strip by strip) after scaling; a tall PDF page is capped at 14,400 pt; PDFs are saved without object streams so their structure can be audited. See `docs/PROGRESS.md` (M3, M6).
+
 - Compose per output tile: draw image tiles → **apply blur/redact into pixels** → draw other annotations (if included) → encode.
 - PNG/JPEG: single canvas ≤ 32,000 px tall (guaranteed by capture cap). 2× only if capture DPR ≥ 2; 1× downsamples with high-quality smoothing.
 - PDF (pdf-lib): "One tall page" = one page sized to the image in points (72 dpi mapping from CSS px); "A4/Letter" = scale width to page width minus 24 pt margins, slice height into pages; embed JPEG at q 0.92 per page (keeps files small); text stays raster (redaction safety).
@@ -103,7 +105,7 @@ SW: `chrome.tabs.captureVisibleTab(windowId, { format: 'png' })` → dataURL →
 - IndexedDB `pagefall` db: `captures` (meta + annotation JSON + thumbnail), `tiles` (blobs). Keep last 20; LRU-evict.
 
 ## Messaging
-Typed discriminated-union messages in `lib/messaging.ts` (`CAPTURE_START`, `CAPTURE_FRAME`, `CAPTURE_PROGRESS`, `CAPTURE_DONE`, `CAPTURE_CANCEL`, `EXPORT_REQUEST`…). SW keeps no long-lived state — anything needed across SW restarts goes to `chrome.storage.session`.
+Typed discriminated-union messages in `lib/messaging.ts` (`CAPTURE_START`, `CAPTURE_FRAME`, `CAPTURE_PROGRESS`, `CAPTURE_DONE`, `CAPTURE_CANCEL`, `BUILD_CAPTURE`, `EXPORT_DIRECT`…). SW keeps no long-lived state — anything needed across SW restarts goes to `chrome.storage.session`.
 
 ## Security & privacy rules
 - No remote code, no CDN scripts, no analytics. CSP default.
