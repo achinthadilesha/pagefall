@@ -10,6 +10,7 @@ export const HISTORY_MAX_BYTES = 500 * 1024 * 1024;
 
 export const SUPPORT_EMAIL = 'apps@dilesha.com';
 
-/** Placeholders the owner fills in before publishing (CLAUDE.md). Kept visible until then. */
-export const SITE_URL = 'https://[YOUR-GITHUB-PAGES-URL]';
+/** The website (GitHub Pages). */
+export const SITE_URL = 'https://achinthadilesha.github.io/pagefall';
+/** Placeholder: filled in once the Web Store listing exists (CLAUDE.md). */
 export const STORE_URL = '[YOUR WEB STORE URL]';

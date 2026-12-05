@@ -46,7 +46,9 @@ test('settings save as they change and survive a reload', async ({ context, exte
   await expect(page.getByRole('radio', { name: 'JPEG' })).toHaveAttribute('aria-checked', 'true');
   await expect(page.getByRole('textbox', { name: 'File name' })).toHaveValue('shot-{host}');
   await expect(page.getByText('Version')).toBeVisible();
-  await expect(page.getByText('[YOUR-GITHUB-PAGES-URL]/privacy.html')).toBeVisible();
+  await expect(
+    page.getByText('https://achinthadilesha.github.io/pagefall/privacy.html'),
+  ).toBeVisible();
   await expect(page.getByRole('link', { name: /@/ })).toHaveAttribute('href', /^mailto:/);
   expect(errors).toEqual([]);
 });

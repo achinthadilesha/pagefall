@@ -47,22 +47,26 @@ No host permissions. Pagefall does not request `<all_urls>`.
 - Data collected: **none**. Leave every "data type" box unticked.
 - Certify: not sold to third parties; not used for unrelated purposes; not used for creditworthiness or lending.
 - Remote code: **No**.
-- Privacy policy URL: `[GITHUB PAGES URL]/privacy.html`
-- Homepage URL: `[GITHUB PAGES URL]/`
+- Privacy policy URL: `https://achinthadilesha.github.io/pagefall/privacy.html`
+- Homepage URL: `https://achinthadilesha.github.io/pagefall/`
 - Support email: apps@dilesha.com
 
 ## Images (in `store/`)
-Regenerate with `STORE_ASSETS=1 pnpm exec playwright test store-assets.spec.ts` after `pnpm build:e2e`.
+Regenerate with `pnpm build:e2e`, then `STORE_ASSETS=1 pnpm exec playwright test store-assets.spec.ts` (delete the old files first so renamed ones don't linger).
 
 | File | Size | Shows |
 |---|---|---|
 | `screenshots/1-popup.png` | 1280×800 | Popup |
 | `screenshots/2-select-region.png` | 1280×800 | Region selection overlay |
-| `screenshots/3-editor-blur.png` | 1280×800 | Editor with blur and annotations |
-| `screenshots/4-export.png` | 1280×800 | Export dialog |
-| `screenshots/5-website.png` | 1280×800 | Website hero |
-| `screenshots/6-settings.png` | 1280×800 | Settings (spare; the store takes five) |
+| `screenshots/3-progress.png` | 1280×800 | Full-page capture progress window |
+| `screenshots/4-editor-blur.png` | 1280×800 | Editor with blur and annotations |
+| `screenshots/5-export.png` | 1280×800 | Export dialog |
+| `screenshots/6-editor-dark.png` | 1280×800 | Editor in dark mode (spare; the store takes five) |
+| `screenshots/7-settings.png` | 1280×800 | Settings (spare) |
+| `screenshots/8-website.png` | 1280×800 | Website hero (spare) |
 | `promo-440x280.png` | 440×280 | Small promo tile |
+
+Upload 1–5 as the screenshots.
 
 The extension icon is `public/icon/128.png`.
 
