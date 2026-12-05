@@ -63,7 +63,7 @@ Reviewed export, direct download, settings, history and site against CLAUDE.md a
 
 ### Owner to-do for the site
 
-- Replace `[YOUR-GITHUB-PAGES-URL]` (canonical/OG URLs in all three pages and `SITE_URL` in `src/lib/constants.ts`) and the `href="#"` on the "Add to Chrome" links (marked `data-store`) once the Web Store URL exists.
+- Replace the `href="#"` on the "Add to Chrome" links (marked `data-store`) and `STORE_URL` in `src/lib/constants.ts` once the Web Store URL exists. (The GitHub Pages URL is filled in: https://achinthadilesha.github.io/pagefall.)
 - Read the privacy wording about local history (carried over from the policy draft).
 - Read `terms.html` (drafted, not lawyer-reviewed).
 
@@ -81,7 +81,7 @@ Reviewed export, direct download, settings, history and site against CLAUDE.md a
 
 - The fifth store screenshot (website hero) waits for M8.
 - The manual QA checklist in `docs/07-STORE-LISTING.md` has not been run by a person; infinite-scroll, 4K at 150%, and slow-network lazy images in particular need a real browser session.
-- The privacy-policy link in Settings shows the placeholder `[YOUR-GITHUB-PAGES-URL]` until the owner fills in `SITE_URL` in `src/lib/constants.ts`.
+- The privacy-policy link in Settings points to the live site (`SITE_URL` in `src/lib/constants.ts`).
 - No automated Lighthouse run; accessibility is covered by lint rules (`jsx-a11y`), roles/labels asserted in e2e, and the token contrast values.
 
 ## M6 — what's done

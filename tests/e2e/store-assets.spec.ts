@@ -4,7 +4,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { FIXTURES, nextEditor, startCapture } from './capture-helpers';
+import { FIXTURES, nextEditor, progressWindow, startCapture } from './capture-helpers';
 import { dragImage } from './editor-helpers';
 
 test.skip(!process.env.STORE_ASSETS, 'only when generating store assets');
@@ -17,7 +17,7 @@ const shot = (page: Page, name: string) => page.screenshot({ path: `${OUT}/${nam
 async function framed(page: Page, png: Buffer, caption: string, name: string) {
   const b64 = png.toString('base64');
   await page.setContent(`<body style="margin:0;width:1280px;height:800px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:32px;background:linear-gradient(160deg,#eef1ff,#dfe5ff);font:600 36px system-ui;color:#1b1f2a">
-    <div>${caption}</div><img src="data:image/png;base64,${b64}" style="box-shadow:0 24px 64px rgba(20,30,80,.28);border-radius:12px" /></body>`);
+    <div>${caption}</div><img src="data:image/png;base64,${b64}" style="box-shadow:0 24px 64px rgba(20,30,80,.28);border-radius:12px;max-height:640px;width:auto" /></body>`);
   await page.screenshot({
     path: `${OUT}/${name}.png`,
     clip: { x: 0, y: 0, width: 1280, height: 800 },
@@ -56,8 +56,17 @@ test('store screenshots', async ({ context, extensionId }) => {
   await site.keyboard.press('Escape');
   await site.waitForTimeout(300);
 
-  // 3 · editor with blur and annotations on a full-page capture
-  await startCapture(context, 'full');
+  // 3 · the progress window part-way through a full-page capture
+  await site.bringToFront();
+  void startCapture(context, 'full');
+  const progress = await progressWindow(context);
+  await expect(progress.getByText(/^Frame [2-9] of \d+$/)).toBeVisible({ timeout: 20_000 });
+  await progress.setViewportSize({ width: 420, height: 680 });
+  await progress.waitForTimeout(300);
+  const progressPng = await progress.screenshot();
+  await framed(stage, progressPng, 'Watch the page come together', '3-progress');
+
+  // 4 · editor with blur and annotations on that capture
   const { page: editor } = await nextEditor(context);
   await editor.setViewportSize({ width: 1280, height: 800 });
   await expect(editor.getByTestId('canvas')).toBeVisible();
@@ -74,29 +83,36 @@ test('store screenshots', async ({ context, extensionId }) => {
   await dragImage(editor, [468, 252], [812, 492]);
   await editor.keyboard.press('Escape');
   await editor.waitForTimeout(500);
-  await shot(editor, '3-editor-blur');
+  await shot(editor, '4-editor-blur');
 
-  // 4 · export dialog
+  // 6 · the same editor in dark mode (spare)
+  await editor.emulateMedia({ colorScheme: 'dark' });
+  await editor.waitForTimeout(500);
+  await shot(editor, '6-editor-dark');
+  await editor.emulateMedia({ colorScheme: 'light' });
+  await editor.waitForTimeout(300);
+
+  // 5 · export dialog
   await editor.keyboard.press('Control+s');
   await editor.getByRole('radio', { name: /PDF/ }).click();
   await editor.waitForTimeout(800);
-  await shot(editor, '4-export');
+  await shot(editor, '5-export');
   await editor.keyboard.press('Escape');
 
-  // 5 · settings
+  // 7 · settings (spare)
   const options = await context.newPage();
   await options.setViewportSize({ width: 1280, height: 800 });
   await options.goto(`chrome-extension://${extensionId}/options.html`);
   await options.waitForTimeout(500);
-  await shot(options, '6-settings');
+  await shot(options, '7-settings');
 
-  // 5 · website hero
+  // 8 · website hero (spare)
   const web = await context.newPage();
   await web.setViewportSize({ width: 1280, height: 800 });
   await web.goto(
     pathToFileURL(fileURLToPath(new URL('../../site/index.html', import.meta.url))).href,
   );
-  await shot(web, '5-website');
+  await shot(web, '8-website');
 
   // Promo tile 440×280
   const tile = await context.newPage();
