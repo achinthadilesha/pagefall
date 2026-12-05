@@ -1,6 +1,6 @@
-// Generates the Chrome Web Store screenshots and promo tile into store/. Run with:
+// Generates the Chrome Web Store screenshots and promo tiles into store/. Run with:
 //   STORE_ASSETS=1 pnpm exec playwright test store-assets.spec.ts
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
@@ -121,4 +121,16 @@ test('store screenshots', async ({ context, extensionId }) => {
     <div style="font:700 40px/1.1 system-ui">The whole page.<br>Not just the screen.</div>
     <div style="margin-top:16px;font:500 16px system-ui;opacity:.9">Capture, annotate, blur. Free and on-device.</div></body>`);
   writeFileSync('store/promo-440x280.png', await tile.screenshot());
+
+  // Marquee promo tile 1400×560: the headline beside the editor shot from above
+  const marquee = await context.newPage();
+  await marquee.setViewportSize({ width: 1400, height: 560 });
+  const editorShot = readFileSync(`${OUT}/4-editor-blur.png`).toString('base64');
+  await marquee.setContent(`<body style="margin:0;width:1400px;height:560px;overflow:hidden;position:relative;background:linear-gradient(135deg,#2b4eff,#1a2fa8);color:#fff;font-family:system-ui">
+    <div style="position:absolute;left:72px;top:0;bottom:0;width:640px;display:flex;flex-direction:column;justify-content:center">
+      <div style="font:700 56px/1.08 system-ui;letter-spacing:-1px;white-space:nowrap">The whole page.<br>Not just the screen.</div>
+      <div style="margin-top:28px;font:500 24px/1.4 system-ui;opacity:.92;max-width:520px">Capture, annotate, blur. Save as PNG, JPEG or PDF. Free and on-device.</div>
+    </div>
+    <img src="data:image/png;base64,${editorShot}" style="position:absolute;left:760px;top:84px;width:720px;border-radius:14px;box-shadow:0 30px 80px rgba(8,16,70,.55)" /></body>`);
+  writeFileSync('store/marquee-1400x560.png', await marquee.screenshot());
 });
