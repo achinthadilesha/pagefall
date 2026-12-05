@@ -49,7 +49,7 @@ No host permissions. Pagefall does not request `<all_urls>`.
 - Remote code: **No**.
 - Privacy policy URL: `[GITHUB PAGES URL]/privacy.html`
 - Homepage URL: `[GITHUB PAGES URL]/`
-- Support email: achintha.dilesha@gmail.com
+- Support email: apps@dilesha.com
 
 ## Images (in `store/`)
 Regenerate with `STORE_ASSETS=1 pnpm exec playwright test store-assets.spec.ts` after `pnpm build:e2e`.
