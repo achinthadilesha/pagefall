@@ -114,6 +114,8 @@
   --pf-switch-off: #c9cdd6; /* switch track off, placeholder bars */
   --pf-line-strong: #c9cdd6; /* outline buttons, range track */
   --pf-focus-ring: var(--pf-cobalt);
+  --pf-on-cobalt-chip: rgba(255, 255, 255, 0.18); /* format chip on a cobalt button */
+  --pf-viewport-box: rgba(43, 78, 255, 0.18); /* minimap viewport fill */
 }
 .pf-dark {
   --pf-focus-ring: var(--pf-cobalt-soft);

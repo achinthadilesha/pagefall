@@ -9,10 +9,25 @@
 | M2 Visible + region capture | **Done** |
 | M3 Full-page capture | **Done** |
 | M4 Editor shell | Next |
-| M5 Annotation tools + blur | — |
+| M5 Annotation tools + blur | Next |
 | M6 Export | — |
 | M7 Options, polish, release prep | — |
 | M8 Website | — |
+
+## M4 — what's done
+
+- **Editor layout** per Spec §3 (header 56 / tool rail 64 / canvas / side panel 280 / status 32, always-dark): editable title, meta line, undo/redo (disabled until M5), zoom −/value/+, Fit width, Copy and Download (disabled until M6).
+- **Konva canvas** (`CanvasView.tsx`): one group scaled and moved for zoom/pan; only the tiles on screen (plus 2,000 px either side) are decoded, at most 5 kept, evicted ones are `close()`d. A 30,000 px capture decodes ≤ 5 tiles whatever the zoom.
+- **Zoom 10–400%** around the cursor (Ctrl/Cmd + wheel, buttons, Ctrl +/−), Ctrl+0 fit width (capped at 100%), Ctrl+1 for 100%. Wheel scrolls; Space+drag or middle-drag pans. The page can't be lost off-screen.
+- **Minimap** (only when the page is taller than 2× the canvas): thumbnail, viewport box, click/drag to jump, keyboard operable.
+- **Tool rail + shortcuts** V C A R O P H T N B, side panel title with shortcut chip and a hint (controls arrive in M5), layers section scaffold, truncation notice, status bar with the visible range.
+- **Pure logic with tests** (`src/lib/editor/viewport.ts`): zoom steps/limits, zoom-at-cursor invariant, clamping, visible range, tile selection, minimap maths.
+- **e2e:** layout, tool switching, zoom limits, 30,000 px tile budget and scroll-to-end, minimap, Space-pan, rename (persists), truncation notice, no console errors. A test-only `pfSeedCapture` (e2e build, guarded by `check-manifest` markers `__pfE2E` and `pfSeedCapture`) creates banded captures of any size.
+
+### Notes
+
+- Zoom 100% means one CSS pixel of the page per CSS pixel on screen, so a DPR 2 capture is shown 1:1 on a DPR 2 display.
+- `react-hooks` lint (React Compiler rules) is strict: refs aren't read in render and effects don't set state synchronously. The editor derives its view from `null` (= fitted) instead of an "initialised" effect.
 
 ## M3 — what's done
 

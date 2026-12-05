@@ -17,7 +17,7 @@ const PERMISSIONS = [
   'storage',
   'unlimitedStorage',
 ];
-const E2E_ONLY_MARKERS = ['Pagefall UI playground', 'tabUrl'];
+const E2E_ONLY_MARKERS = ['Pagefall UI playground', 'tabUrl', '__pfE2E', 'pfSeedCapture'];
 const E2E_HOSTS = ['<all_urls>'];
 
 if (!existsSync(join(dir, 'manifest.json'))) {
