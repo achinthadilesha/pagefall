@@ -8,6 +8,8 @@ export interface SeedOptions {
   scale?: number;
   title?: string;
   truncated?: boolean;
+  /** 'bands' = solid 100 px bands; 'stripes' = 2 px black/white columns (so blur visibly changes pixels). */
+  pattern?: 'bands' | 'stripes';
 }
 
 /** Colour of a 100 px band; matches tests/fixtures/bands.js. */
@@ -23,10 +25,17 @@ export async function seedCapture(opts: SeedOptions): Promise<string> {
   for (const [index, span] of spans.entries()) {
     const canvas = new OffscreenCanvas(opts.width, span.h);
     const ctx = canvas.getContext('2d')!;
-    const first = Math.floor(span.y / (100 * scale));
-    for (let b = first; b * 100 * scale < span.y + span.h; b++) {
-      ctx.fillStyle = band(b);
-      ctx.fillRect(0, b * 100 * scale - span.y, opts.width, 100 * scale);
+    if (opts.pattern === 'stripes') {
+      ctx.fillStyle = 'white';
+      ctx.fillRect(0, 0, opts.width, span.h);
+      ctx.fillStyle = 'black';
+      for (let x = 0; x < opts.width; x += 4) ctx.fillRect(x, 0, 2, span.h);
+    } else {
+      const first = Math.floor(span.y / (100 * scale));
+      for (let b = first; b * 100 * scale < span.y + span.h; b++) {
+        ctx.fillStyle = band(b);
+        ctx.fillRect(0, b * 100 * scale - span.y, opts.width, 100 * scale);
+      }
     }
     const blob = await canvas.convertToBlob({ type: 'image/png' });
     bytes += blob.size;

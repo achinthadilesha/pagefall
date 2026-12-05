@@ -286,3 +286,158 @@
 .statusRight {
   margin-left: auto;
 }
+
+.textBox {
+  position: absolute;
+  z-index: 3;
+  min-width: 80px;
+  margin: 0;
+  border: 1px dashed var(--pf-cobalt-soft);
+  border-radius: var(--pf-r-xs);
+  outline: none;
+  resize: none;
+  overflow: hidden;
+  font-family: var(--pf-font-sans);
+  font-weight: var(--pf-weight-semibold);
+  line-height: 1.25;
+  field-sizing: content;
+}
+
+/* ---- Side panel controls ---- */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.row {
+  display: flex;
+  gap: 8px;
+}
+
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.swatch {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--pf-line);
+  border-radius: var(--pf-r-pill);
+  cursor: pointer;
+}
+
+.swatch[aria-checked='true'] {
+  box-shadow:
+    0 0 0 2px var(--pf-chrome),
+    0 0 0 4px var(--pf-ann-white),
+    0 0 0 6px var(--pf-cobalt);
+}
+
+.swatch:focus-visible {
+  outline: 2px solid var(--pf-focus-ring);
+  outline-offset: 3px;
+}
+
+.switchRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: var(--pf-text-md);
+  color: var(--pf-text-2);
+}
+
+/* ---- Layers ---- */
+.layers {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+}
+
+.layerList {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.layer {
+  display: flex;
+  align-items: center;
+  height: 34px;
+  border-radius: var(--pf-r-sm);
+}
+
+.layerOn {
+  background: var(--pf-selected-cobalt);
+}
+
+.layerHidden .layerName {
+  color: var(--pf-disabled);
+  text-decoration: line-through;
+}
+
+.layerMain {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  height: 100%;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--pf-r-sm);
+  background: transparent;
+  color: var(--pf-text);
+  font: inherit;
+  font-size: var(--pf-text-sm);
+  text-align: left;
+  cursor: pointer;
+}
+
+.layerMain:focus-visible,
+.eye:focus-visible {
+  outline: 2px solid var(--pf-focus-ring);
+  outline-offset: -2px;
+}
+
+.layerName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dot {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: var(--pf-r-pill);
+  border: 1px solid var(--pf-line);
+}
+
+.dotBlur {
+  background: var(--pf-muted);
+}
+
+.eye {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: var(--pf-r-sm);
+  background: transparent;
+  color: var(--pf-muted);
+  cursor: pointer;
+}
+
+.eye:hover {
+  color: var(--pf-text);
+}

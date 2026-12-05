@@ -9,10 +9,28 @@
 | M2 Visible + region capture | **Done** |
 | M3 Full-page capture | **Done** |
 | M4 Editor shell | Next |
-| M5 Annotation tools + blur | Next |
-| M6 Export | — |
+| M5 Annotation tools + blur | **Done** |
+| M6 Export | Next |
 | M7 Options, polish, release prep | — |
 | M8 Website | — |
+
+## M5 — what's done
+
+- **Tools:** Arrow, Rectangle, Ellipse, Draw, Highlighter (40% opacity), Text (click, type, Ctrl+Enter / blur to finish, Esc cancels, double-click to edit, emptying a text removes it), Step (auto-numbered), Blur/Pixelate/Redact, Crop, Select.
+- **Select/transform:** click to select, drag to move, handles to resize (8 on boxes, 2 end points on arrows, 4 corners on text which scale its size), Delete, arrow-key nudge (Shift ×10). Hidden annotations can't be picked.
+- **Undo/redo** (Ctrl/Cmd+Z, Ctrl+Shift+Z, Ctrl+Y, header buttons): snapshot history of annotations *and* crop, 200 steps; a drag or a slider sweep is one step. Found and fixed while testing: a change made while a slider gesture was still open swallowed that gesture's step.
+- **Styles:** colour swatches (from tokens), stroke Thin/Medium/Bold (highlighter 12/20/32), text size 12–72 and label background; remembered per tool (localStorage) and editable after creation. Changing a control while an annotation is selected changes it.
+- **Blur/pixelate/redact:** computed from the *stored image pixels* (not from the screen), shared effect code for preview and export (`src/lib/editor/effects.ts`). Radius = strength/100 × 24 CSS px, pixelate block = 4 + strength/100 × 28 CSS px, both × capture scale, minimum 1 / 2 px so strength 0 still changes pixels; redact is a solid fill. Blur always draws beneath other annotations. A region whose effect isn't ready shows a dim placeholder, never the original pixels.
+- **Layers list** (newest on top), selection sync, hide/show; side-panel controls for the selected annotation.
+- **Crop** is non-destructive (stored as `crop`), aspect Free / 16:9 / 4:3 / 1:1, Enter applies, Esc cancels, "Remove crop"; the area outside is dimmed.
+- **Persistence:** annotations and crop are saved ~0.4 s after each change and on page hide, and restored when the capture is reopened.
+- **Unit tests** (new): history, geometry (bounds, hit test, handles, resize), annotation helpers (step numbering, drag → annotation), effects (blur/pixelate/redact never leave source pixels), crop maths, style normalisation. **e2e:** every tool, undo/redo, move/resize/nudge, step renumbering, text edit, remembered styles + reload, layers, blur styles + one-step slider undo, crop.
+
+### Known limits / follow-ups
+
+- Blur preview for a region over ~36 M px shows the placeholder; export (M6) computes it regardless.
+- The pen tool is not simplified, so a very long scribble stores many points.
+- `Ctrl/Cmd+C` (copy image) and `Ctrl/Cmd+S` (export) are wired in M6.
 
 ## M4 — what's done
 

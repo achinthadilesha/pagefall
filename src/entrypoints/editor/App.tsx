@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { clampView, initialView, showMinimap, stepZoom, zoomAt } from '@/lib/editor/viewport';
 import type { Size, View } from '@/lib/editor/viewport';
 import { toolByKey } from '@/lib/editor/tools';
-import type { ToolId } from '@/lib/editor/types';
 import type { CaptureMeta } from '@/lib/storage/captures';
 import { CanvasView } from './CanvasView';
 import { Header } from './Header';
@@ -11,6 +10,7 @@ import { SidePanel } from './SidePanel';
 import { StatusBar } from './StatusBar';
 import { ToolRail } from './ToolRail';
 import { useCapture, useThumbUrl } from './useCapture';
+import { useEditor } from './useEditor';
 import styles from './Editor.module.css';
 
 export function App() {
@@ -35,7 +35,7 @@ export function App() {
 }
 
 function Editor({ meta, onRename }: { meta: CaptureMeta; onRename: (title: string) => void }) {
-  const [tool, setTool] = useState<ToolId>('select');
+  const editor = useEditor(meta);
   const [size, setSize] = useState<Size>({ w: 0, h: 0 });
   // null until the user zooms or pans: the page then simply stays fitted to the canvas.
   const [userView, setUserView] = useState<View | null>(null);
@@ -75,43 +75,68 @@ function Editor({ meta, onRename }: { meta: CaptureMeta; onRename: (title: strin
       )
         return;
       const mod = e.ctrlKey || e.metaKey;
-      if (mod && e.key === '0') {
+      const key = e.key.toLowerCase();
+      if (mod && key === '0') {
         e.preventDefault();
         fit();
-      } else if (mod && e.key === '1') {
+      } else if (mod && key === '1') {
         e.preventDefault();
         zoomTo(1);
-      } else if (mod && (e.key === '=' || e.key === '+')) {
+      } else if (mod && (key === '=' || key === '+')) {
         e.preventDefault();
         zoomTo(stepZoom(live.current.view.zoom, 1));
-      } else if (mod && e.key === '-') {
+      } else if (mod && key === '-') {
         e.preventDefault();
         zoomTo(stepZoom(live.current.view.zoom, -1));
+      } else if (mod && key === 'z') {
+        e.preventDefault();
+        if (e.shiftKey) editor.redo();
+        else editor.undo();
+      } else if (mod && key === 'y') {
+        e.preventDefault();
+        editor.redo();
+      } else if (!mod && (e.key === 'Delete' || e.key === 'Backspace') && editor.selectedId) {
+        e.preventDefault();
+        editor.remove(editor.selectedId);
+      } else if (!mod && e.key.startsWith('Arrow') && editor.selectedId && editor.tool !== 'crop') {
+        e.preventDefault();
+        const step = (e.shiftKey ? 10 : 1) * meta.scale;
+        editor.nudge(
+          e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0,
+          e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0,
+        );
+      } else if (e.key === 'Escape') {
+        if (editor.tool === 'crop') editor.cancelCrop();
+        else if (editor.selectedId) editor.select(null);
+        else if (editor.tool !== 'select') editor.setTool('select');
+      } else if (e.key === 'Enter' && editor.tool === 'crop') {
+        e.preventDefault();
+        editor.applyCrop();
       } else if (!mod && !e.altKey && e.key.length === 1) {
         const def = toolByKey(e.key);
-        if (def) setTool(def.id);
+        if (def) editor.setTool(def.id);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [fit, zoomTo]);
+  }, [fit, zoomTo, editor, meta.scale]);
 
   return (
     <div className={styles.app}>
       <Header
         meta={meta}
         zoom={view.zoom}
-        canUndo={false}
-        canRedo={false}
-        onUndo={() => undefined}
-        onRedo={() => undefined}
+        canUndo={editor.canUndo}
+        canRedo={editor.canRedo}
+        onUndo={editor.undo}
+        onRedo={editor.redo}
         onZoomIn={() => zoomTo(stepZoom(view.zoom, 1))}
         onZoomOut={() => zoomTo(stepZoom(view.zoom, -1))}
         onFit={fit}
         onRename={onRename}
         format={meta.lastFormat.toUpperCase()}
       />
-      <ToolRail tool={tool} onTool={setTool} />
+      <ToolRail tool={editor.tool} onTool={editor.setTool} />
       <main className={styles.main}>
         {meta.truncated && (
           <p className={styles.notice} role="status">
@@ -124,6 +149,7 @@ function Editor({ meta, onRename }: { meta: CaptureMeta; onRename: (title: strin
           view={view}
           size={size}
           content={content}
+          editor={editor}
           onView={update}
           onSize={setSize}
         />
@@ -137,7 +163,7 @@ function Editor({ meta, onRename }: { meta: CaptureMeta; onRename: (title: strin
           />
         )}
       </main>
-      <SidePanel tool={tool} />
+      <SidePanel editor={editor} />
       <StatusBar meta={meta} view={view} size={size} content={content} />
     </div>
   );
