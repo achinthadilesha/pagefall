@@ -12,7 +12,22 @@
 | M5 Annotation tools + blur | **Done** |
 | M6 Export | **Done** |
 | M7 Options, polish, release prep | **Done** (manual QA pending) |
-| M8 Website | Next |
+| M8 Website | **Done** |
+
+## M8 — what's done
+
+- `site/` (static, no JavaScript, no cookies, no analytics): `index.html` (nav, hero with HTML/CSS visual, three steps, six features, dark blur/redact before-after, "Free. Every feature." band, four-question FAQ in `<details>`, final CTA, footer), `privacy.html` (generated from `docs/06-PRIVACY-POLICY.md`, including the local-history sentence), `terms.html` ("Coming soon" placeholder).
+- Geist is **self-hosted** in `site/assets/fonts` (no Google Fonts), so a visit sends nothing to a third party, in line with the privacy policy. `assets/tokens.css` is a copy of the extension tokens without the extension-only block.
+- SEO and sharing: title, description, canonical, Open Graph, Twitter card; `og-image.png` and `apple-touch-icon.png` made by `scripts/gen-site-images.mjs`.
+- Accessibility: landmarks, skip link, visible focus ring, one `<h1>` per page, real links and buttons, token colours.
+- `.github/workflows/pages.yml` deploys `site/` on pushes to `main` that touch it (needs Pages set to "GitHub Actions" in repo settings).
+- e2e (`tests/e2e/site.spec.ts`, opens the files directly): every page loads with no console errors, no non-file requests and no scripts; local links/assets exist; no sideways scroll at 375 px; section order; privacy page matches the policy headings; no cookies or analytics strings.
+
+### Owner to-do for the site
+
+- Replace `[YOUR LEGAL NAME]`, `[YOUR-GITHUB-PAGES-URL]` (canonical/OG URLs in all three pages and `SITE_URL` in `src/lib/constants.ts`) and the `href="#"` on the "Add to Chrome" links (marked `data-store`) once the Web Store URL exists.
+- Read the privacy wording about local history (carried over from the policy draft).
+- Write `terms.html`.
 
 ## M7 — what's done
 

@@ -1,6 +1,7 @@
 // Generates the Chrome Web Store screenshots and promo tile into store/. Run with:
 //   STORE_ASSETS=1 pnpm exec playwright test store-assets.spec.ts
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { FIXTURES, nextEditor, startCapture } from './capture-helpers';
@@ -87,7 +88,15 @@ test('store screenshots', async ({ context, extensionId }) => {
   await options.setViewportSize({ width: 1280, height: 800 });
   await options.goto(`chrome-extension://${extensionId}/options.html`);
   await options.waitForTimeout(500);
-  await shot(options, '5-settings');
+  await shot(options, '6-settings');
+
+  // 5 · website hero
+  const web = await context.newPage();
+  await web.setViewportSize({ width: 1280, height: 800 });
+  await web.goto(
+    pathToFileURL(fileURLToPath(new URL('../../site/index.html', import.meta.url))).href,
+  );
+  await shot(web, '5-website');
 
   // Promo tile 440×280
   const tile = await context.newPage();

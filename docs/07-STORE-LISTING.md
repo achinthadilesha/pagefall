@@ -60,10 +60,11 @@ Regenerate with `STORE_ASSETS=1 pnpm exec playwright test store-assets.spec.ts` 
 | `screenshots/2-select-region.png` | 1280×800 | Region selection overlay |
 | `screenshots/3-editor-blur.png` | 1280×800 | Editor with blur and annotations |
 | `screenshots/4-export.png` | 1280×800 | Export dialog |
-| `screenshots/5-settings.png` | 1280×800 | Settings |
+| `screenshots/5-website.png` | 1280×800 | Website hero |
+| `screenshots/6-settings.png` | 1280×800 | Settings (spare; the store takes five) |
 | `promo-440x280.png` | 440×280 | Small promo tile |
 
-The extension icon is `public/icon/128.png`. A website hero screenshot is still to come with M8.
+The extension icon is `public/icon/128.png`.
 
 ## Manual QA checklist
 Run on the production build (`pnpm build`, load `.output/chrome-mv3` unpacked) before each submission.
