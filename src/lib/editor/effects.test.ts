@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   applyEffect,
+  applyEffectBanded,
   blurPixels,
   blurRadiusPx,
   pixelatePixels,
@@ -125,4 +126,42 @@ describe('redact', () => {
     const src = checker(8, 8);
     expect(applyEffect(src, 'redact', 0, 1).data).toEqual(applyEffect(src, 'redact', 100, 1).data);
   });
+});
+
+describe('applyEffectBanded', () => {
+  function run(style: 'blur' | 'pixelate' | 'redact', strength: number, rows: number) {
+    const src = noise(37, 301);
+    const whole = applyEffect(src, style, strength, 1);
+    const work = { data: new Uint8ClampedArray(src.data), width: src.width, height: src.height };
+    applyEffectBanded(
+      {
+        width: work.width,
+        height: work.height,
+        read: (y, h) => ({
+          data: work.data.slice(y * work.width * 4, (y + h) * work.width * 4),
+          width: work.width,
+          height: h,
+        }),
+        write: (y, p) => work.data.set(p.data, y * work.width * 4),
+      },
+      style,
+      strength,
+      1,
+      rows,
+    );
+    return { whole, work };
+  }
+  it.each([
+    ['blur', 30, 40],
+    ['blur', 100, 64],
+    ['pixelate', 50, 50],
+    ['pixelate', 100, 33],
+    ['redact', 0, 70],
+  ] as const)(
+    '%s %i with %i-row strips matches the whole-image result',
+    (style, strength, rows) => {
+      const { whole, work } = run(style, strength, rows);
+      expect(Array.from(work.data)).toEqual(Array.from(whole.data));
+    },
+  );
 });

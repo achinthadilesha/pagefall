@@ -10,9 +10,28 @@
 | M3 Full-page capture | **Done** |
 | M4 Editor shell | Next |
 | M5 Annotation tools + blur | **Done** |
-| M6 Export | Next |
-| M7 Options, polish, release prep | — |
+| M6 Export | **Done** |
+| M7 Options, polish, release prep | Next |
 | M8 Website | — |
+
+## M6 — what's done
+
+- **Export dialog** per Spec §4: PNG / JPEG / PDF cards, JPEG quality 40–100, PDF layout (one tall page / A4 / Letter, with page counts), resolution 1×/2× (shown only when the capture has ≥ 2 device px per CSS px), file name with extension cell, "Include annotations (blur always applied)", "Remember these settings", estimated size, Cancel / Download `.ext`. Opens from Download, Ctrl/Cmd+S; Esc closes. Settings load from and save to `chrome.storage.local`.
+- **One compose path** (`src/lib/export/compose.ts`): stored tiles → cropped, scaled canvas → blur/pixelate/redact replace the pixels (strip by strip, same maths as the preview) → other annotations drawn on top only if included. Blur is applied *after* scaling, to whole output pixels covering the region, so no original pixel survives at the edge.
+- **PDF** (`pdf-lib`): only page-sized JPEG pictures. Saved without compressed object streams so the structure is checkable; tests assert no fonts, annotations, form fields, layers, attachments or JavaScript, and that the picture inside has the blur baked in. A single tall page is 1 CSS px = 1 pt, shrunk to Acrobat's 14,400 pt page limit when needed; A4/Letter scale to the page width with 12 pt margins and slice without gaps or overlap.
+- **File names:** `{host}-{title}-{date}` slugified, filesystem-unsafe characters removed, ≤ 120 characters, never empty.
+- **Copy** (button and Ctrl/Cmd+C when nothing is selected) writes a PNG at the capture's native resolution with annotations; the promise is handed to the clipboard so it counts as part of the click.
+- **Direct path** ("Open editor after capture" off): the service worker asks the offscreen document to export with the saved settings, then downloads the blob URL it gets back (the downloads API isn't available in offscreen documents). The toolbar icon shows ✓ and the file name for a few seconds.
+- **Limits:** output is shrunk to stay under Chrome's canvas limits (32,700 px a side, 250 M px).
+- **Unit tests:** file names, PDF pagination, output sizing, size formatting, banded effects equal whole-image effects. **e2e:** every format's real bytes are decoded: blur/pixelate/redact are baked into PNG, JPEG and the PDF's picture; annotations are dropped when unchecked but blur is not; crop and 2×; quality changes size; remembered vs one-off settings; Ctrl+S; Copy (clipboard read back); direct download without opening the editor.
+
+### Notes and deviations
+
+- Export runs in the editor page (it has the DOM and fonts), and in the offscreen document for the direct path, rather than only in the offscreen document as the architecture doc said.
+- PDF resolution follows the same rule as images (2× only on captures that have it; otherwise 1×).
+- In the e2e build, `__pfLastExport` keeps the last blob for inspection (guarded by `check-manifest`). Playwright redirects `chrome.downloads` files to its own folder with generated names, so file-name checks for the direct path read the toolbar confirmation instead.
+- Fixed an e2e race (`nextEditor` waited for a "new page" event that could already have fired for visible captures).
+- The side panel now edits the active *tool's* style when a drawing tool is active, and the selected annotation's only with the Select tool (it previously showed the selected annotation's controls whichever tool was active).
 
 ## M5 — what's done
 

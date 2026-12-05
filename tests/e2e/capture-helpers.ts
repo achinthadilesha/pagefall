@@ -1,3 +1,4 @@
+import { expect } from '@playwright/test';
 import type { BrowserContext, Page } from '@playwright/test';
 
 // Only exists inside the extension's service worker, where this function is evaluated.
@@ -21,15 +22,18 @@ export async function startCapture(context: BrowserContext, mode: 'full' | 'visi
   }, mode);
 }
 
-/** Wait for the editor tab that a finished capture opens and return it with the capture id. */
+/**
+ * Wait for the editor tab that a finished capture opens and return it with the capture id.
+ * The tab may already exist by the time this is called (visible capture finishes inside `startCapture`),
+ * so poll the open pages instead of waiting for a "new page" event that may already have fired.
+ */
 export async function nextEditor(
   context: BrowserContext,
   timeout = 60_000,
 ): Promise<{ page: Page; id: string }> {
-  const page = await context.waitForEvent('page', {
-    timeout,
-    predicate: (p) => p.url().includes('editor.html#/capture/'),
-  });
+  const find = () => context.pages().find((p) => p.url().includes('editor.html#/capture/'));
+  await expect.poll(find, { timeout }).toBeTruthy();
+  const page = find()!;
   await page.waitForLoadState('domcontentloaded');
   return { page, id: page.url().split('#/capture/')[1]! };
 }

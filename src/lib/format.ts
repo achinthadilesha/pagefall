@@ -23,3 +23,11 @@ export function formatRelativeTime(timestamp: number, now: number = Date.now()):
   const sameYear = d.getFullYear() === new Date(now).getFullYear();
   return `${MONTHS[d.getMonth()]} ${d.getDate()}${sameYear ? '' : `, ${d.getFullYear()}`}`;
 }
+
+/** "6.8 MB" · "412 KB" · "93 B" */
+export function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${Math.max(0, Math.round(bytes))} B`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  const mb = bytes / (1024 * 1024);
+  return `${mb < 10 ? mb.toFixed(1) : Math.round(mb)} MB`;
+}

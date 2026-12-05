@@ -49,10 +49,12 @@ function boxPass(
   }
 }
 
+const boxRadius = (radius: number) => Math.max(1, Math.round(radius / 1.7));
+
 /** Gaussian-like blur: three box passes per axis. */
 export function blurPixels(p: Pixels, radius: number): Pixels {
   const { width, height } = p;
-  const r = Math.max(1, Math.round(radius / 1.7));
+  const r = boxRadius(radius);
   let a: Uint8ClampedArray = new Uint8ClampedArray(p.data);
   let b: Uint8ClampedArray = new Uint8ClampedArray(p.data.length);
   for (let pass = 0; pass < 3; pass++) {
@@ -105,5 +107,61 @@ export function applyEffect(p: Pixels, style: BlurStyle, strength: number, scale
       return pixelatePixels(p, pixelBlockPx(strength, scale));
     case 'redact':
       return redactPixels(p);
+  }
+}
+
+/** How far (in rows) a blur of `radius` reaches: pixels further away than this can't affect the result. */
+export const blurReach = (radius: number) => boxRadius(radius) * 3 + 1;
+
+export interface BandedImage {
+  width: number;
+  height: number;
+  /** Pixels of rows [y, y + h). */
+  read(y: number, h: number): Pixels;
+  /** Replace rows starting at `y` with `p`. */
+  write(y: number, p: Pixels): void;
+}
+
+/**
+ * Apply an effect to a whole image a strip at a time, so a very tall region never needs one giant buffer.
+ * The result is identical to `applyEffect` on the whole image: blur strips read extra rows above and below
+ * (but the true top and bottom edges clamp as usual), and pixelate strips are a whole number of blocks.
+ */
+export function applyEffectBanded(
+  img: BandedImage,
+  style: BlurStyle,
+  strength: number,
+  scale: number,
+  maxRows = 1024,
+): void {
+  const { width, height } = img;
+  const block = style === 'pixelate' ? pixelBlockPx(strength, scale) : 1;
+  const reach = style === 'blur' ? blurReach(blurRadiusPx(strength, scale)) : 0;
+  const rows = Math.max(block, Math.floor(maxRows / block) * block);
+  // Rows above the current strip have already been replaced, so keep a copy of the originals still needed.
+  let carry = new Uint8ClampedArray(0);
+  let carryRows = 0;
+  for (let y = 0; y < height; y += rows) {
+    const h = Math.min(rows, height - y);
+    const bottom = Math.min(height, y + h + reach);
+    const below = img.read(y, bottom - y);
+    const input = new Uint8ClampedArray(carry.length + below.data.length);
+    input.set(carry, 0);
+    input.set(below.data, carry.length);
+    const out = applyEffect(
+      { data: input, width, height: carryRows + (bottom - y) },
+      style,
+      strength,
+      scale,
+    );
+    img.write(y, {
+      data: out.data.subarray(carryRows * width * 4, (carryRows + h) * width * 4),
+      width,
+      height: h,
+    });
+    // Originals of the last `reach` rows up to the end of this strip, for the next one.
+    const keep = Math.min(reach, carryRows + h);
+    carry = input.slice((carryRows + h - keep) * width * 4, (carryRows + h) * width * 4);
+    carryRows = keep;
   }
 }

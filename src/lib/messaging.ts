@@ -1,3 +1,4 @@
+import type { ExportSettings } from './export/export';
 import { browser } from 'wxt/browser';
 import type { Browser } from 'wxt/browser';
 import type { CaptureMeta } from './storage/captures';
@@ -50,7 +51,16 @@ export type Message =
       frameKeys: string[];
       /** Everything about the capture except what the build produces (tiles, thumbnail, size). */
       meta: Omit<CaptureMeta, 'tiles' | 'thumb' | 'bytes'>;
-    };
+    }
+  | {
+      /** Export a stored capture without opening the editor (the "Open editor after capture" switch is off). */
+      type: 'EXPORT_DIRECT';
+      target: 'offscreen';
+      captureId: string;
+      settings: ExportSettings;
+      filenameTemplate: string;
+    }
+  | { type: 'REVOKE_URL'; target: 'offscreen'; url: string };
 
 export interface Responses {
   CAPTURE_START: { ok: boolean; reason?: string };
@@ -60,6 +70,8 @@ export interface Responses {
   CAPTURE_CANCEL: { ok: boolean };
   REGION_COPY: { ok: true; base64: string } | { ok: false; error: string };
   BUILD_CAPTURE: { ok: true; bytes: number };
+  EXPORT_DIRECT: { ok: true; url: string; filename: string } | { ok: false; error: string };
+  REVOKE_URL: { ok: true };
 }
 
 type Of<T extends Message['type']> = Extract<Message, { type: T }>;

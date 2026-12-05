@@ -268,9 +268,12 @@ function Layers({ editor }: { editor: Editor }) {
 
 export function SidePanel({ editor }: { editor: Editor }) {
   const { tool, selected } = editor;
+  // With the Select tool the panel edits what is selected; with a drawing tool it edits that tool's style.
   const kind: StyledKind | undefined =
-    selected && STYLED.has(selected.kind)
-      ? (selected.kind as StyledKind)
+    tool === 'select'
+      ? selected && STYLED.has(selected.kind)
+        ? (selected.kind as StyledKind)
+        : undefined
       : STYLED.has(tool)
         ? (tool as StyledKind)
         : undefined;

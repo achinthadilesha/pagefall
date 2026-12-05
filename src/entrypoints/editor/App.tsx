@@ -3,6 +3,12 @@ import { clampView, initialView, showMinimap, stepZoom, zoomAt } from '@/lib/edi
 import type { Size, View } from '@/lib/editor/viewport';
 import { toolByKey } from '@/lib/editor/tools';
 import type { CaptureMeta } from '@/lib/storage/captures';
+import { readTheme } from '@/lib/editor/palette';
+import { composeCapture } from '@/lib/export/compose';
+import { copyPng } from '@/lib/export/download';
+import { updateCapture } from '@/lib/storage/captures';
+import { DEFAULT_SETTINGS, loadSettings } from '@/lib/storage/settings';
+import type { ExportFormat, Settings } from '@/lib/storage/settings';
 import { CanvasView } from './CanvasView';
 import { Header } from './Header';
 import { Minimap } from './Minimap';
@@ -11,6 +17,7 @@ import { StatusBar } from './StatusBar';
 import { ToolRail } from './ToolRail';
 import { useCapture, useThumbUrl } from './useCapture';
 import { useEditor } from './useEditor';
+import { ExportDialog } from './ExportDialog';
 import styles from './Editor.module.css';
 
 export function App() {
@@ -36,6 +43,40 @@ export function App() {
 
 function Editor({ meta, onRename }: { meta: CaptureMeta; onRename: (title: string) => void }) {
   const editor = useEditor(meta);
+  const [exportOpen, setExportOpen] = useState(false);
+  const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
+  const [format, setFormat] = useState<ExportFormat>(meta.lastFormat);
+  const [toast, setToast] = useState('');
+  useEffect(() => {
+    void loadSettings().then(setSettings);
+  }, []);
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(''), 3200);
+    return () => clearTimeout(t);
+  }, [toast]);
+
+  const copy = useCallback(async () => {
+    try {
+      // Hand the clipboard a promise so the browser still treats this as part of the click.
+      await copyPng(
+        document.fonts
+          .load("600 16px 'Geist'")
+          .catch(() => undefined)
+          .then(() =>
+            composeCapture(meta, editor.doc, {
+              pxPerCss: meta.scale,
+              includeAnnotations: true,
+              theme: readTheme(),
+            }),
+          )
+          .then((c) => c.canvas.convertToBlob({ type: 'image/png' })),
+      );
+      setToast('Copied to clipboard');
+    } catch {
+      setToast("Couldn't copy the image. Use Download instead.");
+    }
+  }, [meta, editor.doc]);
   const [size, setSize] = useState<Size>({ w: 0, h: 0 });
   // null until the user zooms or pans: the page then simply stays fitted to the canvas.
   const [userView, setUserView] = useState<View | null>(null);
@@ -88,6 +129,12 @@ function Editor({ meta, onRename }: { meta: CaptureMeta; onRename: (title: strin
       } else if (mod && key === '-') {
         e.preventDefault();
         zoomTo(stepZoom(live.current.view.zoom, -1));
+      } else if (mod && key === 's') {
+        e.preventDefault();
+        setExportOpen(true);
+      } else if (mod && key === 'c' && !editor.selectedId && !window.getSelection()?.toString()) {
+        e.preventDefault();
+        void copy();
       } else if (mod && key === 'z') {
         e.preventDefault();
         if (e.shiftKey) editor.redo();
@@ -119,7 +166,7 @@ function Editor({ meta, onRename }: { meta: CaptureMeta; onRename: (title: strin
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [fit, zoomTo, editor, meta.scale]);
+  }, [fit, zoomTo, editor, meta.scale, copy]);
 
   return (
     <div className={styles.app}>
@@ -134,7 +181,9 @@ function Editor({ meta, onRename }: { meta: CaptureMeta; onRename: (title: strin
         onZoomOut={() => zoomTo(stepZoom(view.zoom, -1))}
         onFit={fit}
         onRename={onRename}
-        format={meta.lastFormat.toUpperCase()}
+        format={format.toUpperCase()}
+        onCopy={() => void copy()}
+        onDownload={() => setExportOpen(true)}
       />
       <ToolRail tool={editor.tool} onTool={editor.setTool} />
       <main className={styles.main}>
@@ -165,6 +214,27 @@ function Editor({ meta, onRename }: { meta: CaptureMeta; onRename: (title: strin
       </main>
       <SidePanel editor={editor} />
       <StatusBar meta={meta} view={view} size={size} content={content} />
+      <ExportDialog
+        open={exportOpen}
+        onClose={() => setExportOpen(false)}
+        meta={meta}
+        doc={editor.doc}
+        settings={settings}
+        theme={readTheme()}
+        onSaved={(filename, f) => {
+          setExportOpen(false);
+          setFormat(f);
+          setToast(`Saved ${filename}`);
+          void updateCapture(meta.id, { lastFormat: f });
+          void loadSettings().then(setSettings);
+        }}
+        onError={setToast}
+      />
+      {toast && (
+        <p className={styles.toast} role="status">
+          {toast}
+        </p>
+      )}
     </div>
   );
 }

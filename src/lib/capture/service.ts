@@ -3,7 +3,13 @@ import type { Browser } from 'wxt/browser';
 import { HISTORY_MAX_BYTES, HISTORY_MAX_ITEMS, MIN_CAPTURE_INTERVAL_MS } from '../constants';
 import { sendMessage, sendToTab } from '../messaging';
 import type { DonePayload, FrameInfo, Message } from '../messaging';
-import { deleteFrames, enforceLimits, getFrame, putFrame } from '../storage/captures';
+import {
+  deleteFrames,
+  enforceLimits,
+  getFrame,
+  putFrame,
+  updateCapture,
+} from '../storage/captures';
 import type { CaptureMeta } from '../storage/captures';
 import { loadSettings } from '../storage/settings';
 import type { CaptureMode } from '../storage/settings';
@@ -42,6 +48,18 @@ export async function flag(tabId: number | undefined, title: string): Promise<vo
 // ---- Offscreen document ----
 
 let offscreenReady: Promise<void> | undefined;
+
+/** A check mark and a tooltip on the toolbar icon, for a few seconds. */
+async function confirm(tabId: number | undefined, title: string): Promise<void> {
+  const target = tabId === undefined ? {} : { tabId };
+  await browser.action.setBadgeText({ text: '✓', ...target });
+  await browser.action.setBadgeBackgroundColor({ color: '#12B76A', ...target });
+  await browser.action.setTitle({ title, ...target });
+  setTimeout(() => {
+    void browser.action.setBadgeText({ text: '', ...target });
+    void browser.action.setTitle({ title: 'Pagefall', ...target });
+  }, 6000);
+}
 
 export function ensureOffscreen(): Promise<void> {
   offscreenReady ??= (async () => {
@@ -243,13 +261,57 @@ export async function finishCapture(
   }
 }
 
-/** Open the editor next to the captured tab. (M6 adds the direct-download path for "Open editor" off.) */
+/**
+ * Hand the capture to the user: open the editor next to the tab, or — when "Open editor after capture"
+ * is off — save it straight to the downloads folder using the remembered export settings.
+ */
 async function deliver(tab: Tab, captureId: string): Promise<void> {
-  await browser.tabs.create({
-    url: browser.runtime.getURL(`/editor.html#/capture/${captureId}`),
-    index: tab.index + 1,
-    openerTabId: tab.id,
+  const settings = await loadSettings();
+  if (settings.openEditor) {
+    await browser.tabs.create({
+      url: browser.runtime.getURL(`/editor.html#/capture/${captureId}`),
+      index: tab.index + 1,
+      openerTabId: tab.id,
+    });
+    return;
+  }
+  const res = await sendMessage({
+    type: 'EXPORT_DIRECT',
+    target: 'offscreen',
+    captureId,
+    settings: {
+      format: settings.format,
+      jpegQuality: settings.jpegQuality,
+      resolution: settings.resolution,
+      pdfLayout: settings.pdfLayout,
+      includeAnnotations: settings.includeAnnotations,
+    },
+    filenameTemplate: settings.filenameTemplate,
   });
+  if (!res.ok) {
+    await flag(tab.id, res.error);
+    return;
+  }
+  try {
+    await browser.downloads.download({
+      url: res.url,
+      filename: res.filename,
+      saveAs: false,
+      conflictAction: 'uniquify',
+    });
+    await updateCapture(captureId, { lastFormat: settings.format });
+    await confirm(tab.id, `Saved ${res.filename}`);
+  } catch {
+    await flag(tab.id, "Pagefall couldn't save the file.");
+  } finally {
+    setTimeout(
+      () =>
+        void sendMessage({ type: 'REVOKE_URL', target: 'offscreen', url: res.url }).catch(
+          () => undefined,
+        ),
+      120_000,
+    );
+  }
 }
 
 function hostOf(url: string): string {
