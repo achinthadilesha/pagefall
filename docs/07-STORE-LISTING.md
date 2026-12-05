@@ -65,6 +65,7 @@ Regenerate with `pnpm build:e2e`, then `STORE_ASSETS=1 pnpm exec playwright test
 | `screenshots/7-settings.png` | 1280×800 | Settings (spare) |
 | `screenshots/8-website.png` | 1280×800 | Website hero (spare) |
 | `promo-440x280.png` | 440×280 | Small promo tile |
+| `marquee-1400x560.png` | 1400×560 | Marquee promo tile (optional) |
 
 Upload 1–5 as the screenshots.
 
