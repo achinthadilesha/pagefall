@@ -11,8 +11,25 @@
 | M4 Editor shell | Next |
 | M5 Annotation tools + blur | **Done** |
 | M6 Export | **Done** |
-| M7 Options, polish, release prep | Next |
-| M8 Website | — |
+| M7 Options, polish, release prep | **Done** (manual QA pending) |
+| M8 Website | Next |
+
+## M7 — what's done
+
+- **Settings page** (Spec §5): capture defaults (default mode, open editor after capture, link to keyboard shortcuts), export defaults (format, JPEG quality, PDF layout, resolution, file-name template with live example, include annotations, remember settings), editor (reset tool styles), history & storage (keep recent captures, count and size, clear all with confirmation), about (version, privacy policy link, support email). Changes save as you make them. Turning history off with several captures stored asks first.
+- **History view** at `editor.html#/history` (the popup's "See all"): grid of every stored capture with thumbnail, size and age; open, delete, empty state.
+- `useSettings` moved to `src/lib/storage/useSettings.ts` and shared by popup and settings.
+- Reduced motion is honoured on every extension page (`base.css`, plus the existing token override).
+- **Store assets** in `store/`: five 1280×800 screenshots (popup, region overlay, editor with blur, export, settings) and the 440×280 promo tile, generated from a demo page by `tests/e2e/store-assets.spec.ts` (runs only with `STORE_ASSETS=1`). `docs/07-STORE-LISTING.md` has the short and long description, single purpose, permission justifications, privacy-tab answers and the manual QA checklist.
+- `pnpm zip` produces `.output/pagefall-0.1.0-chrome.zip` (about 557 kB); `check-manifest` passes on it.
+- e2e: settings persistence, clear-all confirmation, history list/open/delete; one editor shortcut test now retries its first key press (the editor was still settling after load).
+
+### Deferred / needs the owner
+
+- The fifth store screenshot (website hero) waits for M8.
+- The manual QA checklist in `docs/07-STORE-LISTING.md` has not been run by a person; infinite-scroll, 4K at 150%, and slow-network lazy images in particular need a real browser session.
+- The privacy-policy link in Settings shows the placeholder `[YOUR-GITHUB-PAGES-URL]` until the owner fills in `SITE_URL` in `src/lib/constants.ts`.
+- No automated Lighthouse run; accessibility is covered by lint rules (`jsx-a11y`), roles/labels asserted in e2e, and the token contrast values.
 
 ## M6 — what's done
 

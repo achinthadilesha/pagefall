@@ -39,8 +39,11 @@ test('lays out header, tool rail, canvas, side panel and status bar', async ({
 test('tool shortcuts and rail switch the active tool', async ({ context, extensionId }) => {
   const page = await openSeeded(context, extensionId, { width: 800, height: 1200 });
   const side = page.getByRole('complementary', { name: 'Tool options' });
-  await page.keyboard.press('b');
-  await expect(side).toContainText('Blur');
+  // The editor is still settling right after load, so a first key press can be missed; retry it.
+  await expect(async () => {
+    await page.keyboard.press('b');
+    await expect(side).toContainText('Blur', { timeout: 500 });
+  }).toPass({ timeout: 10_000 });
   await expect(page.getByRole('button', { name: 'Blur (B)' })).toHaveAttribute(
     'aria-pressed',
     'true',

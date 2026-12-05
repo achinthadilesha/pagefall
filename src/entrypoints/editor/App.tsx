@@ -18,9 +18,21 @@ import { ToolRail } from './ToolRail';
 import { useCapture, useThumbUrl } from './useCapture';
 import { useEditor } from './useEditor';
 import { ExportDialog } from './ExportDialog';
+import { History } from './History';
 import styles from './Editor.module.css';
 
 export function App() {
+  if (window.location.hash === '#/history') {
+    return (
+      <div className="pf-dark">
+        <History />
+      </div>
+    );
+  }
+  return <CaptureApp />;
+}
+
+function CaptureApp() {
   const id = /^#\/capture\/(.+)$/.exec(window.location.hash)?.[1];
   const { state, rename } = useCapture(id);
 

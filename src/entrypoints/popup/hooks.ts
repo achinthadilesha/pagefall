@@ -1,10 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { browser } from 'wxt/browser';
 import { classifyUrl } from '@/lib/capture/restricted';
 import type { UrlClass } from '@/lib/capture/restricted';
 import { formatShortcut } from '@/lib/shortcuts';
-import { DEFAULT_SETTINGS, loadSettings, saveSettings } from '@/lib/storage/settings';
-import type { CaptureMode, Settings } from '@/lib/storage/settings';
+import type { CaptureMode } from '@/lib/storage/settings';
 import { listRecents } from '@/lib/storage/recents';
 import type { RecentItem } from '@/lib/storage/recents';
 
@@ -12,17 +11,7 @@ import type { RecentItem } from '@/lib/storage/recents';
 const E2E = import.meta.env.MODE === 'e2e';
 const params = () => new URLSearchParams(window.location.search);
 
-export function useSettings() {
-  const [settings, setSettings] = useState<Settings | null>(null);
-  useEffect(() => {
-    void loadSettings().then(setSettings);
-  }, []);
-  const update = useCallback((patch: Partial<Settings>) => {
-    setSettings((prev) => ({ ...(prev ?? DEFAULT_SETTINGS), ...patch }));
-    void saveSettings(patch);
-  }, []);
-  return [settings, update] as const;
-}
+export { useSettings } from '@/lib/storage/useSettings';
 
 export interface ActiveTab {
   id: number | undefined;

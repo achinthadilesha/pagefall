@@ -9,3 +9,7 @@ export const HISTORY_MAX_ITEMS = 20;
 export const HISTORY_MAX_BYTES = 500 * 1024 * 1024;
 
 export const SUPPORT_EMAIL = 'achintha.dilesha@gmail.com';
+
+/** Placeholders the owner fills in before publishing (CLAUDE.md). Kept visible until then. */
+export const SITE_URL = 'https://[YOUR-GITHUB-PAGES-URL]';
+export const STORE_URL = '[YOUR WEB STORE URL]';
