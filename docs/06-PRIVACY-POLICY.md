@@ -8,7 +8,7 @@
 > - The extension makes no network requests, so nothing about you is collected.
 
 ## Who we are
-Pagefall is built and operated by [YOUR LEGAL NAME], an independent developer based in Sri Lanka ("we", "us"). For anything in this policy, contact achintha.dilesha@gmail.com.
+Pagefall is built and operated by Achintha Dilesha, an independent developer based in Sri Lanka ("we", "us"). For anything in this policy, contact achintha.dilesha@gmail.com.
 
 ## Your screenshots
 When you capture a page, Pagefall reads the pixels of the current tab using Chrome's capture API, stitches them together and opens the result in the editor. All capturing, editing, blurring and exporting happens locally in your browser.

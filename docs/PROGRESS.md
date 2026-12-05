@@ -28,7 +28,7 @@ Reviewed export, direct download, settings, history and site against CLAUDE.md a
 ### Still open
 
 - Run the manual QA checklist in `docs/07-STORE-LISTING.md` on a real browser (infinite scroll, 4K at 150%, slow lazy images, real sticky/cookie-banner sites).
-- Fill in `[YOUR LEGAL NAME]`, the Pages URL and the Web Store URL; write `terms.html`; enable GitHub Pages ("GitHub Actions" source).
+- Fill in the Pages URL and the Web Store URL; read `site/terms.html` (drafted, not lawyer-reviewed); enable GitHub Pages ("GitHub Actions" source). The legal name is now set to Achintha Dilesha.
 - Pen strokes are not simplified (long freehand strokes make larger saved annotation data).
 - The blob URL for a direct download is revoked by a timer in the service worker; if the worker is stopped first, it is released when the offscreen document closes.
 
@@ -43,9 +43,9 @@ Reviewed export, direct download, settings, history and site against CLAUDE.md a
 
 ### Owner to-do for the site
 
-- Replace `[YOUR LEGAL NAME]`, `[YOUR-GITHUB-PAGES-URL]` (canonical/OG URLs in all three pages and `SITE_URL` in `src/lib/constants.ts`) and the `href="#"` on the "Add to Chrome" links (marked `data-store`) once the Web Store URL exists.
+- Replace `[YOUR-GITHUB-PAGES-URL]` (canonical/OG URLs in all three pages and `SITE_URL` in `src/lib/constants.ts`) and the `href="#"` on the "Add to Chrome" links (marked `data-store`) once the Web Store URL exists.
 - Read the privacy wording about local history (carried over from the policy draft).
-- Write `terms.html`.
+- Read `terms.html` (drafted, not lawyer-reviewed).
 
 ## M7 — what's done
 
@@ -242,7 +242,7 @@ Where the written spec and the canvas disagree, the written spec wins (CLAUDE.md
 
 ## Placeholders still visible
 
-`[YOUR LEGAL NAME]` (privacy policy) · Web Store URL · GitHub Pages URL. None are in code yet.
+Web Store URL · GitHub Pages URL. None are in code yet.
 
 ## Environment notes
 

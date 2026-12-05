@@ -58,7 +58,7 @@ test('landing page has the sections in order, with real buttons and links', asyn
   await expect(page.getByRole('link', { name: 'Add to Chrome' })).toHaveCount(3);
   await expect(page.getByRole('link', { name: 'Skip to content' })).toBeAttached();
   await expect(page.getByRole('link', { name: /@/ })).toHaveAttribute('href', /^mailto:/);
-  await expect(page.getByText('[YOUR LEGAL NAME]')).toBeVisible();
+  await expect(page.getByText('© Achintha Dilesha')).toBeVisible();
 });
 
 test('privacy page carries the policy, including the history sentence', async ({ page }) => {
@@ -75,7 +75,7 @@ test('privacy page carries the policy, including the history sentence', async ({
   for (const h of doc.match(/^## .+$/gm) ?? []) {
     await expect(page.getByRole('heading', { level: 2, name: h.slice(3) })).toBeVisible();
   }
-  await expect(page.getByText('[YOUR LEGAL NAME]').first()).toBeVisible();
+  await expect(page.getByText('© Achintha Dilesha').first()).toBeVisible();
 });
 
 test('no tracking: no cookies, no analytics words', async ({ page, context }) => {
