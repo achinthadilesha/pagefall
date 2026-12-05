@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Sticky fixture</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+      }
+      #hdr {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 60px;
+        background: rgb(250, 0, 250);
+      }
+      #bands {
+        padding-top: 60px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="hdr"></div>
+    <div id="bands"></div>
+    <script src="bands.js"></script>
+    <script>
+      paintBands(document.getElementById('bands'), 30, 100);
+    </script>
+  </body>
+</html>

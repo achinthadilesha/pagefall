@@ -7,12 +7,27 @@
 | M0 Scaffold | Done |
 | M1 Popup | Done |
 | M2 Visible + region capture | **Done** |
-| M3 Full-page capture | Next |
-| M4 Editor shell | — |
+| M3 Full-page capture | **Done** |
+| M4 Editor shell | Next |
 | M5 Annotation tools + blur | — |
 | M6 Export | — |
 | M7 Options, polish, release prep | — |
 | M8 Website | — |
+
+## M3 — what's done
+
+- **Full-page capture** (`src/lib/capture/page/fullpage.ts`): scrolls from the top, waits for paint and visible images, grabs a frame per stop, stops at the height cap and flags `truncated`.
+- **Scroll target detection** (`scroll.ts`): the document if it scrolls, otherwise the largest inner scroller (app shells); captures are cropped to that scroller's rectangle.
+- **Fixed/sticky elements** (`sticky.ts`): left in the first frame, hidden for later ones, so a header shows once.
+- **Lazy images:** `loading="lazy"` switched to eager for the capture; images in view are awaited (1.5 s cap).
+- **Restore always runs** (`guard.ts`): every change (scroll position, inline styles, injected CSS, lazy attributes) registers an undo step run newest-first in `finally`; one failing step doesn't block the rest. Unit-tested, and e2e checks scroll position, `<style>` count and inline styles after success and after Esc.
+- **Progress pill and rail** per Spec §2a, hidden before every grab and shown after; Esc cancels and restores.
+- **e2e** (real extension, banded fixtures): 10,000 px page stitched with every band correct at DPR 1 and 2, no overlay colours; fixed header appears exactly once; inner-scroller app shell; 50,000 px page stops under the 32,000 px cap with `truncated`; Esc cancel leaves the page as found and opens no editor.
+
+### Not covered by an automated test
+
+- Lazy-image waiting (no slow-image fixture yet; `/slow.png` is served by the fixture server for it). Check by hand on an image-heavy page.
+- Pages where the progress rail overlaps a custom scrollbar, and infinite-scroll feeds that grow while scrolling (handled by the cap; verify in M7 manual QA).
 
 ## M2 — what's done
 

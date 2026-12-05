@@ -4,13 +4,14 @@ import { base64ToBytes } from '../png';
 import { createOverlay, showToast } from './overlay';
 import type { Overlay } from './overlay';
 import { selectRegion } from './region';
+import { runFullPage } from './fullpage';
 import { afterPaint } from './wait';
 
 export async function handlePageStart(mode: 'full' | 'region', sessionId: string): Promise<void> {
   const overlay = createOverlay();
   try {
     if (mode === 'region') await runRegion(sessionId, overlay);
-    else await runFullPage();
+    else await runFullPage(sessionId, overlay, (i) => grabFrame(sessionId, i));
   } catch (e) {
     await sendMessage({
       type: 'CAPTURE_CANCEL',
@@ -78,8 +79,4 @@ async function copyRegion(
   } catch {
     return false;
   }
-}
-
-async function runFullPage(): Promise<void> {
-  throw new Error('Full-page capture arrives in M3.');
 }
