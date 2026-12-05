@@ -18,7 +18,7 @@ const PERMISSIONS = [
   'unlimitedStorage',
 ];
 const E2E_ONLY_MARKERS = ['Pagefall UI playground', 'tabUrl'];
-const E2E_HOSTS = ['http://127.0.0.1/*', 'http://localhost/*'];
+const E2E_HOSTS = ['<all_urls>'];
 
 if (!existsSync(join(dir, 'manifest.json'))) {
   console.error(`check-manifest: ${dir}/manifest.json not found`);
@@ -34,11 +34,11 @@ if (JSON.stringify([...(manifest.permissions ?? [])].sort()) !== JSON.stringify(
     `permissions must be exactly: ${PERMISSIONS.join(', ')} (got: ${(manifest.permissions ?? []).join(', ')})`,
   );
 }
-if (JSON.stringify(manifest).includes('<all_urls>')) fail('<all_urls> is forbidden');
+if (!e2e && JSON.stringify(manifest).includes('<all_urls>')) fail('<all_urls> is forbidden');
 const hosts = [...(manifest.host_permissions ?? [])].sort();
 if (e2e ? JSON.stringify(hosts) !== JSON.stringify(E2E_HOSTS) : hosts.length) {
   fail(
-    `host_permissions must be ${e2e ? 'the local fixture hosts only' : 'absent'} (got: ${hosts.join(', ') || 'none'})`,
+    `host_permissions must be ${e2e ? '<all_urls> only (test build)' : 'absent'} (got: ${hosts.join(', ') || 'none'})`,
   );
 }
 for (const key of [

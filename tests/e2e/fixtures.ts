@@ -5,12 +5,19 @@ import { fileURLToPath } from 'node:url';
 const EXTENSION_PATH = fileURLToPath(new URL('../../.output/chrome-mv3-e2e', import.meta.url));
 
 /** Launches Chromium with the e2e build of the extension loaded. */
-export const test = base.extend<{ context: BrowserContext; extensionId: string }>({
-  // eslint-disable-next-line no-empty-pattern
-  context: async ({}, use) => {
+export const test = base.extend<{ context: BrowserContext; extensionId: string; dpr: number }>({
+  dpr: [1, { option: true }],
+  context: async ({ dpr }, use) => {
     const context = await chromium.launchPersistentContext('', {
       channel: 'chromium',
-      args: [`--disable-extensions-except=${EXTENSION_PATH}`, `--load-extension=${EXTENSION_PATH}`],
+      // No emulated viewport: it would override the real scale factor below.
+      viewport: null,
+      args: [
+        `--force-device-scale-factor=${dpr}`,
+        '--window-size=1280,800',
+        `--disable-extensions-except=${EXTENSION_PATH}`,
+        `--load-extension=${EXTENSION_PATH}`,
+      ],
     });
     await use(context);
     await context.close();

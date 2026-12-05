@@ -5,14 +5,39 @@
 | Milestone | State |
 |---|---|
 | M0 Scaffold | Done |
-| M1 Popup | **Done** — awaiting review |
-| M2 Visible + region capture | Next |
-| M3 Full-page capture | — |
+| M1 Popup | Done |
+| M2 Visible + region capture | **Done** |
+| M3 Full-page capture | Next |
 | M4 Editor shell | — |
 | M5 Annotation tools + blur | — |
 | M6 Export | — |
 | M7 Options, polish, release prep | — |
 | M8 Website | — |
+
+## M2 — what's done
+
+- **Visible capture:** service worker grabs the tab with `captureVisibleTab` (PNG, device pixels), stores it, opens the editor next to the tab.
+- **Region capture:** content script injected on demand (`executeScript`, never in the manifest) shows the selection overlay in a closed Shadow DOM, per Spec §2b: drag, move, four corner handles, live device-pixel badge, Enter / Esc, arrow-key nudge (Shift = 10), mini toolbar (Cancel · Copy · Capture, flips above or inside when there's no room). The overlay is hidden and the page repainted before every grab.
+- **Region Copy:** the service worker crops and the content script writes the PNG to the clipboard on the button click; if the page refuses, it falls back to opening the editor. *Not covered by an automated test (headless Chrome has no clipboard permission) — check by hand.*
+- **Capture store** (`src/lib/storage/captures.ts`, IndexedDB via `idb`): captures, PNG tiles of ≤ 8,192 rows, temporary frames; item and byte limits with oldest-first eviction; orphan and stale-frame cleanup on service-worker start.
+- **Offscreen document** (reason `BLOBS`) stitches frames into tiles tile-by-tile and writes the capture record and thumbnail. Frames travel through IndexedDB; messages carry only ids and numbers.
+- **Pure logic with tests:** `planFrames`/`nextScrollTop`/`layoutFrames`/`splitTiles` (no seams, no duplicated rows, fractional DPR, truncation), PNG header/base64 helpers.
+- **Typed messaging** (`src/lib/messaging.ts`) with an `onMessage` wrapper that keeps Chrome's reply channel open. This also fixes an M1 bug: the service-worker stub returned a Promise from `onMessage`, which Chrome does not honour, so the popup's `sendMessage` would not have received its reply.
+- Shortcuts (`Alt+Shift+F/V/S`) start a capture of the active tab; a restricted page or failure shows `!` and a message on the toolbar icon (no `notifications` permission).
+- Popup Recent now reads real captures (thumbnails included) and is empty when history is off.
+- Temporary viewer in the editor tab (stacked tiles) until M4.
+- **e2e** (Playwright, real extension, fixture pages with solid colour bands): visible and region captures are pixel-exact at DPR 1 and 2, no overlay colours in the output, Esc removes the overlay.
+
+### Findings from the M2 spikes
+
+- **`captureVisibleTab` needs `activeTab` or `<all_urls>`; a localhost host pattern does not satisfy it.** Playwright cannot click the toolbar, so the e2e build (only) declares `<all_urls>`. `check-manifest` rejects `<all_urls>` and any host permission in the production build and accepts exactly `<all_urls>` in the e2e build.
+- **WXT adds `host_permissions: ["*://*/*"]` for a runtime content script that declares `matches`.** Declaring `matches: []` avoids it. `check-manifest` would have caught a regression.
+- DPR tests use Chrome's real `--force-device-scale-factor` with no emulated viewport; Playwright's emulated scale factor doesn't change what `captureVisibleTab` returns.
+- `captureVisibleTab` sometimes fails with "image readback failed" on a freshly shown tab; `captureFrame` retries once.
+
+### Architecture change
+
+The full-page loop runs in the **content script**, which asks the service worker for each frame (`CAPTURE_FRAME`). The architecture doc had the service worker drive it. Reason: if the service worker is recycled mid-capture the loop (and its `finally` restore) is unaffected, and cancelling or navigating away only affects the page it lives in. The service worker keeps the throttle (≥ 550 ms between grabs), tab-active check and storage.
 
 ## M1 — what's done
 
@@ -87,7 +112,6 @@ Where the written spec and the canvas disagree, the written spec wins (CLAUDE.md
 - **History:** 20 items and a ~500 MB cap (LRU); thumbnails rendered with blur applied. (M2/M7)
 - **PDF:** "one tall page" is scaled so height ≤ 14,400 pt; A4/Letter use 24 pt margins on each side. (M6)
 - **Capture cap:** 32,000 *device* px and ~200M px area; the editor notice states both device and CSS px. (M3)
-- **Region Copy:** written from the content script on the button click; verify in M2, fallback is opening the editor. (M2)
 - **Restricted pages from a shortcut:** badge + tooltip, no `notifications` permission. (M2)
 
 ## Open items / to verify
@@ -95,9 +119,7 @@ Where the written spec and the canvas disagree, the written spec wins (CLAUDE.md
 - **M1, manual:** with the real toolbar popup, confirm `tabs.query` returns the page URL (activeTab grants it on click). Headless tests can't click the toolbar, so the URL is injected in e2e. If a normal page ever shows the restricted notice, that assumption is wrong.
 - Popup copy uses straight apostrophes exactly as written in the spec.
 
-- WXT: runtime-registered content scripts and a closed-mode Shadow DOM UI (M2).
-- Whether a specific host pattern satisfies `captureVisibleTab` for the e2e build (M2/M3 spike). If not, e2e covers the pure-logic paths and capture is covered by manual QA.
-- Offscreen document lifetime for reason `BLOBS` (M2).
+- Offscreen document lifetime for reason `BLOBS`: not hit in tests (documents lived for the whole test); watch it in manual QA of a very long capture.
 - `site/privacy.html` (M8) must carry the same history sentence now in `docs/06-PRIVACY-POLICY.md` (added in M1: local history keeps the original capture so it can be re-edited; thumbnails show blur applied; clearing history deletes it). Owner: please read the wording.
 - Site: self-host Geist instead of the Google Fonts `@import` in `docs/05-WEBSITE.md` (visitor IPs would reach Google, contradicting the privacy policy). (M8)
 

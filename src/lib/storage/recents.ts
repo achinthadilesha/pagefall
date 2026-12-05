@@ -1,3 +1,6 @@
+import { listCaptures } from './captures';
+import type { CaptureMeta } from './captures';
+import { loadSettings } from './settings';
 import type { ExportFormat } from './settings';
 
 export interface RecentItem {
@@ -36,7 +39,22 @@ function mockRecents(): RecentItem[] {
   ];
 }
 
-/** Latest captures, newest first. The IndexedDB store arrives with M2; until then there are none. */
+export function toRecent(c: CaptureMeta): RecentItem {
+  return {
+    id: c.id,
+    name: c.title,
+    width: c.width,
+    height: c.height,
+    capturedAt: c.createdAt,
+    format: c.lastFormat,
+    thumbUrl: c.thumb ? URL.createObjectURL(c.thumb) : undefined,
+  };
+}
+
+/** Latest captures, newest first. Empty when the user turned history off. */
 export async function listRecents(limit: number): Promise<RecentItem[]> {
-  return mockRecents().slice(0, limit);
+  const mock = mockRecents();
+  if (mock.length) return mock.slice(0, limit);
+  if (!(await loadSettings()).keepHistory) return [];
+  return (await listCaptures(limit)).map(toRecent);
 }

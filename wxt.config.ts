@@ -35,8 +35,9 @@ export default defineConfig({
         description: 'Select a region',
       },
     },
-    // E2E-only: Playwright cannot grant activeTab, so the test build may read
-    // local fixture pages. scripts/check-manifest.mjs rejects this in production.
-    ...(mode === 'e2e' ? { host_permissions: ['http://localhost/*', 'http://127.0.0.1/*'] } : {}),
+    // E2E-only. Playwright cannot click the toolbar button, so it cannot grant activeTab, and
+    // captureVisibleTab accepts only activeTab or <all_urls> (a localhost pattern is not enough).
+    // scripts/check-manifest.mjs rejects this in a production build.
+    ...(mode === 'e2e' ? { host_permissions: ['<all_urls>'] } : {}),
   }),
 });

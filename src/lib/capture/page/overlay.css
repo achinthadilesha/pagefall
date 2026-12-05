@@ -1,0 +1,287 @@
+/* Styles for the in-page overlay. Lives inside a closed Shadow DOM, so nothing here leaks to the page
+   and the page's CSS can't reach in. Tokens come from tokens.css with :root rewritten to :host. */
+
+:host {
+  all: initial;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+.layer {
+  font-family: var(--pf-font-sans);
+  font-size: var(--pf-text-md);
+  line-height: 1.4;
+  color: var(--pf-overlay-text);
+  -webkit-font-smoothing: antialiased;
+}
+
+button {
+  font: inherit;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--pf-cobalt-soft);
+  outline-offset: 2px;
+}
+
+/* ---- Region select (Design Spec §2b) ---- */
+
+.rs {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  cursor: crosshair;
+  user-select: none;
+  touch-action: none;
+  pointer-events: auto;
+}
+
+.dim {
+  position: absolute;
+  inset: 0;
+  background: var(--pf-scrim);
+}
+
+.hint {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  z-index: 2;
+  padding: 7px 14px;
+  transform: translateX(-50%);
+  border-radius: var(--pf-r-pill);
+  background: var(--pf-ink);
+  color: var(--pf-overlay-text);
+  font-size: var(--pf-text-sm);
+  white-space: nowrap;
+}
+
+.hint b {
+  font-weight: var(--pf-weight-semibold);
+}
+
+.sel {
+  position: absolute;
+  border: 1.5px solid var(--pf-surface);
+  border-radius: 2px;
+  outline: 1px dashed var(--pf-cobalt);
+  outline-offset: -1px;
+  box-shadow: 0 0 0 100vmax var(--pf-scrim);
+  cursor: move;
+}
+
+.sel[hidden] {
+  display: none;
+}
+
+.handle {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid var(--pf-cobalt);
+  border-radius: 2px;
+  background: var(--pf-surface);
+}
+
+.handle[data-h='nw'] {
+  top: -5px;
+  left: -5px;
+  cursor: nwse-resize;
+}
+.handle[data-h='ne'] {
+  top: -5px;
+  right: -5px;
+  cursor: nesw-resize;
+}
+.handle[data-h='sw'] {
+  bottom: -5px;
+  left: -5px;
+  cursor: nesw-resize;
+}
+.handle[data-h='se'] {
+  right: -5px;
+  bottom: -5px;
+  cursor: nwse-resize;
+}
+
+.badge {
+  position: absolute;
+  top: -30px;
+  left: 0;
+  padding: 3px 7px;
+  border-radius: 5px;
+  background: var(--pf-cobalt);
+  color: var(--pf-surface);
+  font-family: var(--pf-font-mono);
+  font-size: 11.5px;
+  white-space: nowrap;
+  cursor: default;
+}
+
+.badge.inside {
+  top: 4px;
+  left: 4px;
+}
+
+.toolbar {
+  position: absolute;
+  right: 0;
+  bottom: -52px;
+  display: flex;
+  gap: 6px;
+  padding: 5px;
+  border-radius: var(--pf-r-md);
+  background: var(--pf-ink);
+  cursor: default;
+}
+
+.toolbar.above {
+  top: -52px;
+  bottom: auto;
+}
+
+.toolbar.inside {
+  right: 6px;
+  bottom: 6px;
+}
+
+.tb {
+  height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--pf-r-sm);
+  background: transparent;
+  color: var(--pf-overlay-text);
+  font-size: var(--pf-text-sm);
+  cursor: pointer;
+}
+
+.tb.copy {
+  background: var(--pf-overlay-raised);
+}
+
+.tb.go {
+  padding: 0 12px;
+  background: var(--pf-cobalt);
+  color: var(--pf-surface);
+  font-weight: var(--pf-weight-semibold);
+}
+
+/* ---- Full-page progress (Design Spec §2a) ---- */
+
+.pill {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 340px;
+  padding: 12px 14px;
+  transform: translateX(-50%);
+  border-radius: 14px;
+  background: var(--pf-ink);
+  box-shadow: var(--pf-shadow-pop);
+}
+
+.pill-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pill-title {
+  flex: 1;
+  font-size: var(--pf-text-md);
+  font-weight: var(--pf-weight-semibold);
+}
+
+.pill-count {
+  font-family: var(--pf-font-mono);
+  font-size: 12px;
+  color: var(--pf-overlay-muted);
+}
+
+.pill-track {
+  height: 4px;
+  overflow: hidden;
+  border-radius: var(--pf-r-pill);
+  background: var(--pf-overlay-raised);
+}
+
+.pill-fill {
+  height: 100%;
+  border-radius: var(--pf-r-pill);
+  background: var(--pf-overlay-fill);
+  transition: width var(--pf-dur) var(--pf-ease);
+}
+
+.pill-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--pf-overlay-muted);
+}
+
+.pill-foot kbd {
+  padding: 0 4px;
+  border-radius: var(--pf-r-xs);
+  background: var(--pf-overlay-raised);
+  color: var(--pf-overlay-text);
+  font-family: var(--pf-font-mono);
+}
+
+.spinner {
+  flex: none;
+  color: var(--pf-cobalt-soft);
+  animation: spin 900ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
+}
+
+.rail {
+  position: fixed;
+  top: 16px;
+  right: 8px;
+  bottom: 16px;
+  width: 6px;
+  border-radius: var(--pf-r-pill);
+  background: var(--pf-overlay-rail);
+}
+
+.rail-fill {
+  width: 100%;
+  border-radius: var(--pf-r-pill);
+  background: var(--pf-cobalt);
+  transition: height var(--pf-dur) var(--pf-ease);
+}
+
+/* ---- Toast ---- */
+
+.toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  padding: 10px 16px;
+  transform: translateX(-50%);
+  border-radius: var(--pf-r-md);
+  background: var(--pf-ink);
+  box-shadow: var(--pf-shadow-pop);
+  color: var(--pf-overlay-text);
+  font-size: var(--pf-text-md);
+}

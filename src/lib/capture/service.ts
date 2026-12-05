@@ -1,0 +1,280 @@
+import { browser } from 'wxt/browser';
+import type { Browser } from 'wxt/browser';
+import { HISTORY_MAX_BYTES, HISTORY_MAX_ITEMS, MIN_CAPTURE_INTERVAL_MS } from '../constants';
+import { sendMessage, sendToTab } from '../messaging';
+import type { DonePayload, FrameInfo, Message } from '../messaging';
+import { deleteFrames, enforceLimits, getFrame, putFrame } from '../storage/captures';
+import type { CaptureMeta } from '../storage/captures';
+import { loadSettings } from '../storage/settings';
+import type { CaptureMode } from '../storage/settings';
+import { bytesToBase64, decodeDataUrl, readPngSize } from './png';
+import { layoutFrames, maxCaptureHeight } from './plan';
+import type { FrameGeometry } from './plan';
+import { classifyUrl } from './restricted';
+
+type Tab = Browser.tabs.Tab;
+
+export interface StartRequest {
+  mode: CaptureMode;
+  tabId: number;
+  windowId?: number;
+}
+
+export const MESSAGES = {
+  restricted: "Chrome doesn't allow capturing this page.",
+  fileAccess: "Allow access to file URLs in Pagefall's extension settings to capture this page.",
+  notActive: 'Switch back to the tab you were capturing and try again.',
+  failed: "Pagefall couldn't capture this page.",
+} as const;
+
+/** Show a short message on the toolbar icon (no popup is open when a shortcut is used). */
+export async function flag(tabId: number | undefined, title: string): Promise<void> {
+  const target = tabId === undefined ? {} : { tabId };
+  await browser.action.setBadgeText({ text: '!', ...target });
+  await browser.action.setBadgeBackgroundColor({ color: '#2B4EFF', ...target });
+  await browser.action.setTitle({ title, ...target });
+  setTimeout(() => {
+    void browser.action.setBadgeText({ text: '', ...target });
+    void browser.action.setTitle({ title: 'Pagefall', ...target });
+  }, 6000);
+}
+
+// ---- Offscreen document ----
+
+let offscreenReady: Promise<void> | undefined;
+
+export function ensureOffscreen(): Promise<void> {
+  offscreenReady ??= (async () => {
+    const existing = await browser.runtime.getContexts({ contextTypes: ['OFFSCREEN_DOCUMENT'] });
+    if (existing.length > 0) return;
+    await browser.offscreen.createDocument({
+      url: '/offscreen.html',
+      reasons: ['BLOBS'],
+      justification:
+        'Stitch captured frames into tiles, encode exports and create blob URLs for downloads.',
+    });
+  })().catch((e: unknown) => {
+    offscreenReady = undefined;
+    throw e;
+  });
+  return offscreenReady;
+}
+
+// ---- Starting a capture ----
+
+export async function startCapture(req: StartRequest): Promise<{ ok: boolean; reason?: string }> {
+  let tab: Tab;
+  try {
+    tab = await browser.tabs.get(req.tabId);
+  } catch {
+    return { ok: false, reason: 'no-tab' };
+  }
+  const verdict = classifyUrl(tab.url);
+  if (verdict.kind === 'restricted') {
+    await flag(tab.id, MESSAGES.restricted);
+    return { ok: false, reason: 'restricted' };
+  }
+  if (verdict.kind === 'file' && !(await browser.extension.isAllowedFileSchemeAccess())) {
+    await flag(tab.id, MESSAGES.fileAccess);
+    return { ok: false, reason: 'file-access' };
+  }
+
+  const sessionId = crypto.randomUUID();
+  try {
+    if (req.mode === 'visible') {
+      await captureVisible(tab, sessionId);
+    } else {
+      await browser.scripting.executeScript({
+        target: { tabId: req.tabId },
+        files: ['/content-scripts/capture.js'],
+      });
+      await sendToTab(req.tabId, { type: 'PAGE_START', mode: req.mode, sessionId });
+    }
+    return { ok: true };
+  } catch (e) {
+    await deleteFrames(sessionId);
+    await flag(tab.id, MESSAGES.failed);
+    return { ok: false, reason: e instanceof Error ? e.message : 'failed' };
+  }
+}
+
+async function captureVisible(tab: Tab, sessionId: string): Promise<void> {
+  const [injected] = await browser.scripting.executeScript({
+    target: { tabId: tab.id! },
+    func: () => ({ w: window.innerWidth }),
+  });
+  const result = injected?.result;
+  const frame = await captureFrame(tab, sessionId, 0);
+  await finishCapture(tab, sessionId, {
+    mode: 'visible',
+    viewportWidth: result?.w ?? frame.width,
+    crop: null,
+    frames: [{ ...frame, scrollTop: 0 }],
+    truncated: false,
+  });
+}
+
+// ---- Frames ----
+
+let lastCaptureAt = 0;
+const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+/** Grab the visible area of `tab` and keep it in IndexedDB. Chrome allows two captures per second. */
+export async function captureFrame(tab: Tab, sessionId: string, index: number): Promise<FrameInfo> {
+  const fresh = await browser.tabs.get(tab.id!);
+  if (!fresh.active) throw new Error(MESSAGES.notActive);
+
+  const since = Date.now() - lastCaptureAt;
+  if (since < MIN_CAPTURE_INTERVAL_MS) await wait(MIN_CAPTURE_INTERVAL_MS - since);
+
+  // Chrome occasionally fails a capture right after a tab is shown ("image readback failed"), and rejects
+  // calls over its rate limit. Both clear up by themselves, so try once more after a pause.
+  const grab = async () => {
+    lastCaptureAt = Date.now();
+    return browser.tabs.captureVisibleTab(fresh.windowId, { format: 'png' });
+  };
+  let dataUrl: string;
+  try {
+    dataUrl = await grab();
+  } catch (e) {
+    if (String(e).includes('permission')) throw e;
+    await wait(String(e).includes('MAX_CAPTURE_VISIBLE_TAB_CALLS_PER_SECOND') ? 1000 : 400);
+    dataUrl = await grab();
+  }
+  const bytes = decodeDataUrl(dataUrl);
+  const { width, height } = readPngSize(bytes);
+  const key = `${sessionId}:${index}`;
+  await putFrame(key, new Blob([bytes as BlobPart], { type: 'image/png' }));
+  return { key, width, height, scrollTop: 0 };
+}
+
+export async function handleFrame(
+  m: Extract<Message, { type: 'CAPTURE_FRAME' }>,
+  sender: Browser.runtime.MessageSender,
+) {
+  const tabId = sender.tab?.id;
+  if (tabId === undefined) throw new Error('No tab');
+  return {
+    ok: true as const,
+    frame: await captureFrame(await browser.tabs.get(tabId), m.sessionId, m.index),
+  };
+}
+
+/** Crop a stored frame to a PNG, for the region overlay's Copy button. */
+export async function handleRegionCopy(m: Extract<Message, { type: 'REGION_COPY' }>) {
+  const blob = await getFrame(m.frame.key);
+  if (!blob) throw new Error('Frame missing');
+  const scale = m.frame.width / m.viewportWidth;
+  const g = cropGeometry(m.frame, scale, m.crop);
+  const bmp = await createImageBitmap(blob, g.srcX, g.srcY, g.srcW, g.srcH);
+  const canvas = new OffscreenCanvas(g.srcW, g.srcH);
+  canvas.getContext('2d')!.drawImage(bmp, 0, 0);
+  bmp.close();
+  const png = await canvas.convertToBlob({ type: 'image/png' });
+  await deleteFrames(m.sessionId);
+  return { ok: true as const, base64: bytesToBase64(new Uint8Array(await png.arrayBuffer())) };
+}
+
+// ---- Finishing ----
+
+function cropGeometry(frame: FrameInfo, scale: number, crop: DonePayload['crop']) {
+  if (!crop) return { srcX: 0, srcY: 0, srcW: frame.width, srcH: frame.height };
+  const srcX = Math.max(0, Math.min(frame.width - 1, Math.round(crop.left * scale)));
+  const srcY = Math.max(0, Math.min(frame.height - 1, Math.round(crop.top * scale)));
+  return {
+    srcX,
+    srcY,
+    srcW: Math.max(1, Math.min(frame.width - srcX, Math.round(crop.width * scale))),
+    srcH: Math.max(1, Math.min(frame.height - srcY, Math.round(crop.height * scale))),
+  };
+}
+
+/** Stitch the frames into a stored capture and show it. Returns the new capture's id. */
+export async function finishCapture(
+  tab: Tab,
+  sessionId: string,
+  payload: DonePayload,
+): Promise<string> {
+  try {
+    const geoms: FrameGeometry[] = payload.frames.map((f) => {
+      const scale = f.width / payload.viewportWidth;
+      return { scrollTop: f.scrollTop, scale, ...cropGeometry(f, scale, payload.crop) };
+    });
+    const first = geoms[0];
+    if (!first) throw new Error('No frames captured');
+    const layout = layoutFrames(geoms, maxCaptureHeight(Math.max(...geoms.map((g) => g.srcW))));
+
+    const url = tab.url ?? '';
+    const meta: Omit<CaptureMeta, 'tiles' | 'thumb' | 'bytes'> = {
+      id: crypto.randomUUID(),
+      createdAt: Date.now(),
+      url,
+      host: hostOf(url),
+      title: tab.title?.trim() || hostOf(url) || 'Untitled',
+      mode: payload.mode,
+      width: layout.width,
+      height: layout.height,
+      scale: Math.round(first.scale * 100) / 100,
+      truncated: payload.truncated || layout.truncated,
+      annotations: [],
+      crop: null,
+      lastFormat: 'png',
+    };
+
+    await ensureOffscreen();
+    const built = await sendMessage({
+      type: 'BUILD_CAPTURE',
+      target: 'offscreen',
+      captureId: meta.id,
+      width: layout.width,
+      height: layout.height,
+      placements: layout.placements,
+      frameKeys: payload.frames.map((f) => f.key),
+      meta,
+    });
+    if (!built.ok) throw new Error('Could not build the capture');
+
+    const settings = await loadSettings();
+    await enforceLimits(settings.keepHistory ? HISTORY_MAX_ITEMS : 1, HISTORY_MAX_BYTES, meta.id);
+    await deliver(tab, meta.id);
+    return meta.id;
+  } finally {
+    await deleteFrames(sessionId);
+  }
+}
+
+/** Open the editor next to the captured tab. (M6 adds the direct-download path for "Open editor" off.) */
+async function deliver(tab: Tab, captureId: string): Promise<void> {
+  await browser.tabs.create({
+    url: browser.runtime.getURL(`/editor.html#/capture/${captureId}`),
+    index: tab.index + 1,
+    openerTabId: tab.id,
+  });
+}
+
+function hostOf(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '');
+  } catch {
+    return '';
+  }
+}
+
+export async function handleDone(
+  m: Extract<Message, { type: 'CAPTURE_DONE' }>,
+  sender: Browser.runtime.MessageSender,
+) {
+  const tabId = sender.tab?.id;
+  if (tabId === undefined) throw new Error('No tab');
+  const captureId = await finishCapture(await browser.tabs.get(tabId), m.sessionId, m.payload);
+  return { ok: true, captureId };
+}
+
+export async function handleCancel(
+  m: Extract<Message, { type: 'CAPTURE_CANCEL' }>,
+  sender: Browser.runtime.MessageSender,
+) {
+  await deleteFrames(m.sessionId);
+  if (m.error) await flag(sender.tab?.id, m.error);
+  return { ok: true };
+}
