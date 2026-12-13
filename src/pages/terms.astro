@@ -1,0 +1,13 @@
+---
+import Base from '../layouts/Base.astro';
+import Legal from '../components/Legal.astro';
+import html from '../legal/terms.html?raw';
+---
+
+<Base
+  title="Terms — Pagefall"
+  description="Terms of service for the Pagefall Chrome extension and website."
+  page="terms.html"
+>
+  <Legal html={html} />
+</Base>

@@ -1,0 +1,143 @@
+---
+const rows = [
+  ['Billing email', 'maya.fernando@northwind.dev', 'blur'],
+  ['Card', '4111 1111 1111 4242', 'redact'],
+  ['API token', 'nw_live_8f3a91c2e7', 'pixel'],
+];
+---
+
+<section class="section" aria-labelledby="sig-title">
+  <div class="shell max-w-[720px]! text-center" data-reveal>
+    <p class="kicker">Blur &amp; redact</p>
+    <h2 id="sig-title" class="headline">Hidden means hidden</h2>
+    <p class="lead">
+      Blur, pixelate and redact change the pixels themselves before the file is written. There is no
+      layer to peel back, and PDFs contain only pictures.
+    </p>
+  </div>
+  <div class="shell mt-12 max-w-[820px]!" data-reveal>
+    <div class="compare window" data-compare style="--cut:50%">
+      <dl class="sheet">
+        {rows.map(([label, value]) => (
+          <div>
+            <dt>{label}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <dl class="sheet hidden-copy" aria-hidden="true">
+        {rows.map(([label, value, effect]) => (
+          <div>
+            <dt>{label}</dt>
+            <dd>
+              <span class={effect}>{value}</span>
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <span class="handle" aria-hidden="true"></span>
+      <input type="range" min="0" max="100" value="50" aria-label="Show more or less of the hidden version" />
+    </div>
+    <p class="mt-4 text-center text-sm text-soft">
+      Drag to compare. Illustration with made-up details; in the extension the effect is baked into
+      the exported image.
+    </p>
+  </div>
+</section>
+
+<style>
+  .compare {
+    position: relative;
+    user-select: none;
+  }
+  .sheet {
+    display: grid;
+    gap: 12px;
+    padding: clamp(16px, 4vw, 36px);
+    background: var(--surface);
+    font-size: clamp(13px, 2.4vw, 18px);
+  }
+  .sheet > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 16px;
+    min-height: 62px;
+    padding: 12px 20px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--bg);
+  }
+  dt {
+    font-weight: 600;
+  }
+  dd {
+    font-family: var(--ff-mono);
+  }
+  /* The hidden version sits on top and is uncovered from the left edge of the handle */
+  .hidden-copy {
+    position: absolute;
+    inset: 0;
+    align-content: start;
+    clip-path: inset(0 0 0 var(--cut));
+  }
+  .blur {
+    display: inline-block;
+    filter: blur(7px);
+  }
+  .redact {
+    display: inline-block;
+    border-radius: 4px;
+    background: var(--ink);
+    color: transparent;
+  }
+  .pixel {
+    display: inline-block;
+    color: transparent;
+    background: repeating-conic-gradient(var(--soft) 0 25%, var(--line-strong) 0 50%) 0 0 / 12px 12px;
+  }
+  .handle {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: var(--cut);
+    width: 3px;
+    margin-left: -1.5px;
+    background: var(--accent);
+  }
+  .handle::after {
+    content: '⇆';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    translate: -50% -50%;
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--on-accent);
+    font-size: 20px;
+    transition: scale 0.25s var(--ease);
+  }
+  .compare:hover .handle::after {
+    scale: 1.12;
+  }
+  /* The real control: invisible, covering the panel, so mouse, touch and keyboard all work */
+  input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: ew-resize;
+    touch-action: pan-y;
+  }
+  .compare:has(input:focus-visible) {
+    outline: 3px solid var(--accent);
+    outline-offset: 3px;
+  }
+</style>
